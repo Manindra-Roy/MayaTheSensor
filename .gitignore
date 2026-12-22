@@ -1,0 +1,14 @@
+.build/
+build/
+*.bin
+*.elf
+*.map
+android_app/.gradle/
+android_app/build/
+android_app/app/build/
+android_app/local.properties
+android_app/keystore.properties
+*.jks
+*.keystore
+.DS_Store
+Thumbs.db

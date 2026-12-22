@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.MayaSentinel" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F1F4F8</item>
+        <item name="android:statusBarColor">#F1F4F8</item>
+        <item name="android:navigationBarColor">#F1F4F8</item>
+    </style>
+</resources>

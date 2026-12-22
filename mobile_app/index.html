@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en" data-mood="happy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050810">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>M.A.Y.A. Sentinel AI</title>
+<style>
+  :root {
+    --bg: #050810;
+    --surface: rgba(13, 19, 34, 0.72);
+    --surface-2: rgba(20, 29, 50, 0.84);
+    --surface-hover: rgba(30, 41, 68, 0.9);
+    --border: rgba(148, 163, 184, 0.14);
+    --border-bright: rgba(56, 189, 248, 0.34);
+    --yellow: #facc15;
+    --cyan: #38bdf8;
+    --indigo: #818cf8;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+    --amber: #f59e0b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --aura: rgba(56, 189, 248, 0.16);
+    --aura-2: rgba(16, 185, 129, 0.10);
+    --radius: 20px;
+    --radius-sm: 14px;
+    --nav-h: 68px;
+  }
+  html[data-mood="alert"]   { --aura: rgba(244, 63, 94, 0.28);  --aura-2: rgba(225, 29, 72, 0.14); }
+  html[data-mood="hot"]     { --aura: rgba(245, 158, 11, 0.22); --aura-2: rgba(239, 68, 68, 0.12); }
+  html[data-mood="cold"]    { --aura: rgba(96, 165, 250, 0.22); --aura-2: rgba(56, 189, 248, 0.14); }
+  html[data-mood="curious"] { --aura: rgba(129, 140, 248, 0.20);--aura-2: rgba(56, 189, 248, 0.12); }
+  html[data-mood="love"]    { --aura: rgba(244, 114, 182, 0.22);--aura-2: rgba(250, 204, 21, 0.10); }
+  html[data-mood="sleepy"]  { --aura: rgba(99, 102, 241, 0.14); --aura-2: rgba(15, 23, 42, 0.25); }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background:
+      radial-gradient(ellipse 80% 45% at 50% -10%, var(--aura) 0%, transparent 70%),
+      radial-gradient(circle at 85% 25%, var(--aura-2) 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.6s ease;
+    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 12px) + 20px);
+  }
+
+  .app-shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 14px 0;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Top Command Header */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 16px 40px -16px rgba(0,0,0,0.75);
+    border-radius: 22px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    margin-bottom: 14px;
+    position: sticky;
+    top: 10px;
+    z-index: 40;
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-orb {
+    width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.18));
+    border: 1px solid rgba(56,189,248,0.35);
+    display: grid; place-items: center; position: relative;
+  }
+  .status-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--emerald); box-shadow: 0 0 12px var(--emerald);
+    transition: all 0.3s ease;
+  }
+  .status-dot.offline { background: var(--dim); box-shadow: none; }
+  .status-dot.cloud { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .status-dot.alarm { background: var(--rose); box-shadow: 0 0 18px var(--rose); animation: pulseAlarm 0.55s infinite alternate; }
+  @keyframes pulseAlarm { from { transform: scale(1); opacity: 1; } to { transform: scale(1.45); opacity: 0.45; } }
+
+  .brand-title {
+    font-size: 1.02rem; font-weight: 800; letter-spacing: 0.5px;
+    background: linear-gradient(95deg, #f8fafc 0%, #38bdf8 55%, #a5b4fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    white-space: nowrap;
+  }
+  .brand-meta {
+    display: flex; align-items: center; gap: 7px; margin-top: 2px;
+    font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .conn-badge {
+    font-size: 0.64rem; font-weight: 700; letter-spacing: 0.4px;
+    padding: 2px 7px; border-radius: 99px;
+    background: rgba(16, 185, 129, 0.14); color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+  }
+  .conn-badge.cloud { background: rgba(56,189,248,0.14); color: var(--cyan); border-color: rgba(56,189,248,0.3); }
+  .conn-badge.offline { background: rgba(100,116,139,0.18); color: var(--muted); border-color: rgba(100,116,139,0.3); }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  /* Desktop Top Tabs (Hidden on mobile, visible >= 860px) */
+  .desktop-nav {
+    display: none;
+    gap: 4px;
+    background: rgba(5, 8, 16, 0.55);
+    padding: 4px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+  .nav-pill {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.78rem; font-weight: 600; padding: 7px 13px; border-radius: 10px;
+    cursor: pointer; transition: all 0.18s ease; display: flex; align-items: center; gap: 6px;
+  }
+  .nav-pill:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-pill.active {
+    background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(99,102,241,0.22));
+    color: var(--text); border: 1px solid rgba(56,189,248,0.35);
+    box-shadow: 0 4px 14px -4px rgba(56,189,248,0.35);
+  }
+
+  /* Comfort Ring Widget */
+  .comfort-ring-box {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    padding: 4px 10px 4px 6px; border-radius: 99px;
+  }
+  .ring-svg { width: 30px; height: 30px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 3.2; }
+  .ring-fg { fill: none; stroke: var(--emerald); stroke-width: 3.2; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease, stroke 0.4s ease; }
+  .ring-text { display: flex; flex-direction: column; line-height: 1.05; }
+  .ring-val { font-size: 0.84rem; font-weight: 800; color: var(--text); }
+  .ring-lbl { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Intruder Takeover Banner */
+  .alarm-banner {
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(135deg, rgba(190, 18, 60, 0.92), rgba(225, 29, 72, 0.92));
+    border: 1px solid rgba(253, 164, 175, 0.65);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 0 36px rgba(244, 63, 94, 0.45);
+    animation: alarmGlow 1.1s infinite alternate;
+  }
+  .alarm-banner.active { display: flex; }
+  @keyframes alarmGlow { from { box-shadow: 0 0 22px rgba(244,63,94,0.35); } to { box-shadow: 0 0 42px rgba(244,63,94,0.7); } }
+  .alarm-btn {
+    background: #fff; color: #be123c; border: none; border-radius: 12px;
+    padding: 10px 16px; font-weight: 800; font-size: 0.8rem; cursor: pointer;
+    flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+  .alarm-btn:active { transform: scale(0.96); }
+
+  /* Tab Pages */
+  .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Overview Grid */
+  .overview-layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  .col-stack { display: flex; flex-direction: column; gap: 14px; }
+
+  /* Glass Card Base */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 32px -14px rgba(0,0,0,0.65);
+    border-radius: var(--radius);
+    padding: 16px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    position: relative;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .card-title {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.65px;
+  }
+  .chip {
+    font-size: 0.64rem; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+    background: rgba(16, 185, 129, 0.14); color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    white-space: nowrap;
+  }
+  .chip.warn { background: rgba(245,158,11,0.16); color: var(--amber); border-color: rgba(245,158,11,0.28); }
+  .chip.motion { background: rgba(250,204,21,0.18); color: var(--yellow); border-color: rgba(250,204,21,0.35); }
+  .chip.cyan { background: rgba(56,189,248,0.14); color: var(--cyan); border-color: rgba(56,189,248,0.28); }
+  .chip.danger { background: rgba(244,63,94,0.18); color: var(--rose); border-color: rgba(244,63,94,0.35); }
+
+  /* Authentic 0.96" Dual-Color OLED Hardware Mirror */
+  .oled-bezel {
+    background: linear-gradient(165deg, #0c1220, #050811);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 24px;
+    padding: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 18px 40px -16px rgba(0,0,0,0.8);
+  }
+  .oled-top-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.68rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 10px;
+  }
+  .oled-glass {
+    background: #020306;
+    border: 1.5px solid #162033;
+    border-radius: 16px;
+    padding: 10px 14px 12px;
+    position: relative;
+    cursor: pointer;
+    box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.12);
+    transition: border-color 0.2s ease;
+  }
+  .oled-glass:hover { border-color: rgba(56, 189, 248, 0.42); }
+  .oled-glass:active { transform: scale(0.992); }
+  .oled-yellow-zone {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem; font-weight: 800; color: var(--yellow);
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(250, 204, 21, 0.32);
+    text-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+  }
+  .oled-blue-zone {
+    padding-top: 14px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* Expressive 7-Mood Robot Eyes */
+  .eyes-stage {
+    position: relative;
+    display: flex; justify-content: center; align-items: center; gap: 34px;
+    height: 52px; margin-bottom: 10px;
+  }
+  .eye {
+    width: 54px; height: 40px;
+    background: var(--cyan);
+    border-radius: 13px;
+    position: relative;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.65);
+    overflow: hidden;
+    transition: height 0.16s ease, border-radius 0.25s ease, transform 0.25s ease, background 0.3s ease;
+  }
+  .eye.blink { height: 4px !important; border-radius: 4px !important; transform: translateY(0) !important; }
+  .pupil {
+    width: 16px; height: 16px; background: #020306; border-radius: 50%;
+    position: absolute; top: 12px; left: 19px;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s ease, height 0.25s ease;
+  }
+  .pupil::after {
+    content: ''; width: 5px; height: 5px; background: #e0f2fe; border-radius: 50%;
+    position: absolute; top: 3px; left: 3px;
+  }
+  .eye-lid {
+    position: absolute; left: 0; top: 0; width: 100%; height: 0%;
+    background: #020306; transition: height 0.25s ease, transform 0.25s ease;
+    pointer-events: none; z-index: 2;
+  }
+  /* Mood overrides on eyes */
+  .eyes-stage.mood-sleepy .eye-lid { height: 54%; }
+  .eyes-stage.mood-hot .eye-lid { height: 34%; }
+  .eyes-stage.mood-alert .eye { background: #fb7185; box-shadow: 0 0 24px rgba(244,63,94,0.8); }
+  .eyes-stage.mood-alert .eye.left .eye-lid { height: 45%; transform: rotate(16deg) translateY(-10px); }
+  .eyes-stage.mood-alert .eye.right .eye-lid { height: 45%; transform: rotate(-16deg) translateY(-10px); }
+  .eyes-stage.mood-love .eye {
+    background: transparent; box-shadow: none;
+    border-top: 8px solid var(--cyan);
+    border-radius: 50% 50% 0 0;
+    height: 26px; margin-top: 10px;
+    filter: drop-shadow(0 0 10px rgba(56,189,248,0.7));
+  }
+  .eyes-stage.mood-love .pupil { opacity: 0; }
+  .eyes-stage.mood-curious .eye.right { transform: scale(0.86); }
+  .eyes-stage.mood-cold { animation: shiver 0.24s infinite alternate; }
+  @keyframes shiver { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
+
+  .zzz-tag {
+    display: none; position: absolute; right: -22px; top: -4px;
+    font-size: 0.72rem; font-weight: 800; color: var(--indigo);
+    font-family: ui-monospace, monospace; animation: floatZ 1.6s infinite ease-in-out;
+  }
+  .eyes-stage.mood-sleepy .zzz-tag { display: block; }
+  @keyframes floatZ { 0%,100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-5px); opacity: 1; } }
+
+  .oled-bottom-bar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.76rem; color: var(--cyan);
+    border-top: 1px solid rgba(56, 189, 248, 0.25);
+    padding-top: 8px;
+    text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  }
+  .ai-pill {
+    margin-top: 11px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 0.8rem; color: #e0f2fe; line-height: 1.4;
+    display: flex; align-items: flex-start; gap: 9px;
+  }
+  .ai-pill svg { flex-shrink: 0; margin-top: 2px; color: var(--cyan); }
+
+  /* 4-Sensor Telemetry Bento */
+  .bento-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .metric-val { font-size: 1.72rem; font-weight: 800; letter-spacing: -0.6px; color: var(--text); margin: 2px 0 4px; }
+  .metric-sub { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric-sub strong { color: var(--cyan); font-weight: 600; }
+  .meter {
+    width: 100%; height: 5px; background: rgba(255,255,255,0.07);
+    border-radius: 99px; margin-top: 10px; overflow: hidden;
+  }
+  .meter-fill { height: 100%; border-radius: 99px; transition: width 0.45s cubic-bezier(0.22,1,0.36,1); }
+
+  /* Operating Mode Matrix */
+  .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .mode-btn {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 13px 12px; color: var(--text);
+    text-align: left; cursor: pointer; transition: all 0.18s ease;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .mode-btn:hover { background: var(--surface-hover); border-color: var(--border-bright); }
+  .mode-btn:active { transform: scale(0.97); }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(14,165,233,0.24), rgba(79,70,229,0.26));
+    border-color: var(--cyan);
+    box-shadow: 0 0 22px -4px rgba(56,189,248,0.38);
+  }
+  .mode-btn.sentinel-active {
+    background: linear-gradient(135deg, rgba(245,158,11,0.24), rgba(225,29,72,0.22));
+    border-color: var(--amber);
+    box-shadow: 0 0 22px -4px rgba(245,158,11,0.35);
+  }
+  .mode-top { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.84rem; }
+  .mode-desc { font-size: 0.68rem; color: var(--muted); line-height: 1.25; }
+
+  /* Interactive Analytics Chart */
+  .chart-wrap { position: relative; margin-top: 8px; }
+  .chart-svg {
+    width: 100%; height: 190px; display: block;
+    background: rgba(3, 6, 14, 0.55); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px; touch-action: none;
+  }
+  .chart-tooltip {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(5, 8, 16, 0.9); border: 1px solid var(--border-bright);
+    border-radius: 10px; padding: 6px 10px; font-size: 0.72rem;
+    pointer-events: none; opacity: 0; transition: opacity 0.15s ease;
+    backdrop-filter: blur(8px);
+  }
+  .chart-tooltip.show { opacity: 1; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .legend-toggle {
+    display: flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border-radius: 99px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); color: var(--text);
+    font-size: 0.72rem; font-weight: 600; cursor: pointer;
+  }
+  .legend-toggle.off { opacity: 0.4; }
+  .dot-swatch { width: 8px; height: 8px; border-radius: 50%; }
+
+  .stat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .mini-stat {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    border-radius: 14px; padding: 10px 12px;
+  }
+  .mini-stat-lbl { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .mini-stat-val { font-size: 1.05rem; font-weight: 800; margin-top: 3px; }
+
+  /* Controls / Studio */
+  .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .btn-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .btn {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); padding: 11px 8px; border-radius: 14px;
+    font-weight: 600; font-size: 0.78rem; cursor: pointer;
+    transition: all 0.16s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .btn.row { flex-direction: row; gap: 7px; padding: 10px 14px; }
+  .btn:hover { background: var(--surface-hover); border-color: var(--border-bright); }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: linear-gradient(135deg, rgba(14,165,233,0.28), rgba(59,130,246,0.28));
+    border-color: var(--cyan); box-shadow: 0 0 18px -4px rgba(56,189,248,0.45);
+  }
+  .btn.danger {
+    background: rgba(225, 29, 72, 0.18); border-color: rgba(244, 63, 94, 0.45); color: #fda4af;
+  }
+  .btn.primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb); border-color: var(--cyan); color: #fff;
+  }
+  .btn-sub { font-size: 0.63rem; color: var(--muted); font-weight: 500; }
+
+  /* Custom Range Slider */
+  .slider-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 6px;
+    background: rgba(255,255,255,0.12); border-radius: 99px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--cyan); border: 2px solid #050810;
+    box-shadow: 0 0 12px rgba(56,189,248,0.65); cursor: pointer;
+  }
+
+  /* System Rows, Inputs & Oscilloscope */
+  .diag-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.8rem;
+  }
+  .diag-row:last-child { border-bottom: none; }
+  .diag-k { color: var(--muted); }
+  .diag-v { font-weight: 700; text-align: right; word-break: break-word; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 0.68rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .input {
+    background: rgba(5, 8, 16, 0.72); border: 1px solid var(--border);
+    color: var(--text); border-radius: 12px; padding: 10px 12px;
+    font-size: 0.84rem; outline: none; width: 100%;
+    transition: border-color 0.2s ease;
+  }
+  .input:focus { border-color: var(--cyan); }
+
+  .scope-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .scope-item {
+    background: rgba(5, 8, 16, 0.65); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 9px 11px; font-size: 0.74rem;
+  }
+  .scope-wave {
+    font-family: ui-monospace, monospace; font-size: 0.66rem; letter-spacing: 0.5px;
+    color: var(--cyan); margin-top: 4px; word-break: break-all; opacity: 0.9;
+  }
+
+  .wifi-list { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; max-height: 190px; overflow-y: auto; }
+  .wifi-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 11px; border-radius: 11px; cursor: pointer;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); font-size: 0.8rem;
+  }
+  .wifi-item:hover { border-color: var(--cyan); background: rgba(56,189,248,0.08); }
+
+  /* Mobile Floating Bottom Dock */
+  .bottom-dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    max-width: 460px;
+    height: var(--nav-h);
+    background: rgba(10, 15, 28, 0.86);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-radius: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 6px;
+    z-index: 50;
+  }
+  .dock-btn {
+    border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; font-size: 0.68rem; font-weight: 600; border-radius: 18px;
+    cursor: pointer; transition: all 0.18s ease;
+  }
+  .dock-btn.active {
+    color: var(--cyan);
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.28);
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed; left: 50%; top: 74px; transform: translateX(-50%) translateY(-14px);
+    background: rgba(15, 23, 42, 0.94); border: 1px solid var(--border-bright);
+    color: var(--text); padding: 9px 16px; border-radius: 99px; font-size: 0.78rem; font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65); opacity: 0; pointer-events: none;
+    transition: all 0.24s ease; z-index: 80; backdrop-filter: blur(14px);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Desktop Responsive Enhancement (>= 860px) */
+  @media (min-width: 860px) {
+    body { padding-bottom: 36px; }
+    .bottom-dock { display: none; }
+    .desktop-nav { display: flex; }
+    .overview-layout { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+    .system-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; align-items: start; }
+    .studio-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 14px; align-items: start; }
+  }
+  @media (max-width: 520px) {
+    .btn-grid-5 { grid-template-columns: repeat(3, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+    .stat-3 { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">Ready</div>
+
+<div class="app-shell">
+  <!-- Top Command Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-orb">
+        <div id="statusDot" class="status-dot offline"></div>
+      </div>
+      <div style="min-width:0;">
+        <div class="brand-title">M.A.Y.A. SENTINEL AI</div>
+        <div class="brand-meta">
+          <span id="connBadge" class="conn-badge offline">LINKING</span>
+          <span id="connMeta" class="num">Searching device...</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Primary">
+      <button class="nav-pill active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+      <button class="nav-pill" data-tab="analytics" onclick="switchTab('analytics')">Analytics</button>
+      <button class="nav-pill" data-tab="studio" onclick="switchTab('studio')">Studio</button>
+      <button class="nav-pill" data-tab="system" onclick="switchTab('system')">System</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="comfort-ring-box" title="On-Device Comfort AI Score">
+        <svg class="ring-svg" viewBox="0 0 36 36">
+          <circle class="ring-bg" cx="18" cy="18" r="14"></circle>
+          <circle id="comfortRing" class="ring-fg" cx="18" cy="18" r="14" stroke-dasharray="88" stroke-dashoffset="9"></circle>
+        </svg>
+        <div class="ring-text">
+          <span id="comfortBadge" class="ring-val num">90%</span>
+          <span class="ring-lbl">Comfort</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Intruder Alert Takeover Banner -->
+  <div id="alarmBanner" class="alarm-banner">
+    <div>
+      <div style="font-weight:900;font-size:0.95rem;letter-spacing:0.3px;">INTRUDER MOTION DETECTED</div>
+      <div style="font-size:0.75rem;opacity:0.92;margin-top:2px;">HC-SR501 radar triggered while Sentinel Mode is armed</div>
+    </div>
+    <button class="alarm-btn" onclick="sendCmd('disarm')">DISARM &amp; SILENCE</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="overview-layout">
+      <div class="col-stack">
+        <!-- Hardware 0.96" OLED Mirror -->
+        <div class="oled-bezel">
+          <div class="oled-top-meta">
+            <span>0.96&quot; OLED Mirror (128&times;64)</span>
+            <span id="moodBadge" style="color:var(--yellow);font-weight:700;">MOOD: HAPPY</span>
+          </div>
+          <div class="oled-glass" onclick="sendCmd('chime')" title="Tap to greet Maya">
+            <div class="oled-yellow-zone">
+              <span id="oledMode">COMPANION</span>
+              <span id="oledPir">PIR: IDLE</span>
+              <span id="oledLink">WIFI</span>
+            </div>
+            <div class="oled-blue-zone">
+              <div id="eyesStage" class="eyes-stage mood-happy">
+                <div id="eyeL" class="eye left"><div class="eye-lid"></div><div id="pupilL" class="pupil"></div></div>
+                <div id="eyeR" class="eye right"><div class="eye-lid"></div><div id="pupilR" class="pupil"></div></div>
+                <span class="zzz-tag">z Z</span>
+              </div>
+              <div class="oled-bottom-bar num">
+                <span id="oledStripLeft">Air: --.-C  RH: --%</span>
+                <span id="oledStripRight">AI: --%</span>
+              </div>
+            </div>
+          </div>
+          <div class="ai-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.5-1.3 4.7-3.3 6L15 18H9l-.7-3A7 7 0 0 1 12 2z"/><path d="M9 21h6"/></svg>
+            <span id="aiInsight">Connecting to M.A.Y.A. Environmental &amp; Presence Engine...</span>
+          </div>
+        </div>
+
+        <!-- Intelligent Mode Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Operating Mode
+            </span>
+            <span id="activeModeTag" class="chip cyan">COMPANION</span>
+          </div>
+          <div class="mode-grid">
+            <button id="mode0" class="mode-btn active" onclick="setMode(0)">
+              <div class="mode-top"><span>Companion</span><span class="chip cyan">DESK</span></div>
+              <span class="mode-desc">Expressive OLED eyes &amp; room comfort AI</span>
+            </button>
+            <button id="mode1" class="mode-btn" onclick="setMode(1)">
+              <div class="mode-top"><span>Sentinel</span><span class="chip warn">ARM</span></div>
+              <span class="mode-desc">PIR intruder siren + instant phone push</span>
+            </button>
+            <button id="mode2" class="mode-btn" onclick="setMode(2)">
+              <div class="mode-top"><span>Lab Probe</span><span class="chip">DELTA</span></div>
+              <span class="mode-desc">Thermal differential &amp; cooling rate</span>
+            </button>
+            <button id="mode3" class="mode-btn" onclick="setMode(3)">
+              <div class="mode-top"><span>Auto-AI</span><span class="chip cyan">SMART</span></div>
+              <span class="mode-desc">Auto-arms Sentinel when away</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Sensor Telemetry Bento -->
+      <div class="col-stack">
+        <div class="bento-2">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Air Temp</span>
+              <span id="dhtChip" class="chip">DHT22</span>
+            </div>
+            <div id="airTemp" class="metric-val num">--.-&deg;C</div>
+            <div id="heatIndex" class="metric-sub num">Feels Like: <strong>--.-&deg;C</strong></div>
+            <div class="meter"><div id="tempBar" class="meter-fill" style="width:50%;background:linear-gradient(90deg,#38bdf8,#818cf8);"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Humidity</span>
+              <span id="humChip" class="chip">GPIO 4</span>
+            </div>
+            <div id="humidity" class="metric-val num">--%</div>
+            <div id="dewPoint" class="metric-sub num">Dew Point: <strong>--.-&deg;C</strong></div>
+            <div class="meter"><div id="humBar" class="meter-fill" style="width:50%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Waterproof Probe</span>
+              <span id="probeChip" class="chip warn">SCAN</span>
+            </div>
+            <div id="probeTemp" class="metric-val num">--.-&deg;C</div>
+            <div id="drinkStatus" class="metric-sub">1-Wire Standby</div>
+            <div class="meter"><div id="probeBar" class="meter-fill" style="width:35%;background:linear-gradient(90deg,#f59e0b,#facc15);"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">Room Radar</span>
+              <span id="pirChip" class="chip">GPIO 27</span>
+            </div>
+            <div id="motionState" class="metric-val">QUIET</div>
+            <div id="motionMeta" class="metric-sub num">Events: <strong>0</strong> &bull; Idle 0s</div>
+            <div class="meter"><div id="pirBar" class="meter-fill" style="width:8%;background:var(--yellow);"></div></div>
+          </div>
+        </div>
+
+        <!-- Quick Mini Preview Card for Analytics & Audio -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Thermal Physics Snapshot</span>
+            <button class="chip cyan" style="cursor:pointer;" onclick="switchTab('analytics')">Open Charts &rarr;</button>
+          </div>
+          <div class="stat-3">
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">Probe Delta</div>
+              <div id="snapDelta" class="mini-stat-val num" style="color:var(--cyan);">0.0&deg;C</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">Cooling Rate</div>
+              <div id="snapRate" class="mini-stat-val num" style="color:var(--yellow);">0.00/m</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-stat-lbl">Audio Gain</div>
+              <div id="snapVol" class="mini-stat-val num" style="color:var(--emerald);">65%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ANALYTICS -->
+  <section id="tab-analytics" class="tab-panel">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-head">
+        <span class="card-title">Telemetry History &amp; Live Stream</span>
+        <button class="btn row" style="padding:5px 10px;font-size:0.7rem;" onclick="fetchHistory()">Sync On-Device History</button>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chartSvg" class="chart-svg" viewBox="0 0 600 190" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="gradAir" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gradHum" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g stroke="rgba(148,163,184,0.1)" stroke-width="1">
+            <line x1="0" y1="38" x2="600" y2="38"/>
+            <line x1="0" y1="95" x2="600" y2="95"/>
+            <line x1="0" y1="152" x2="600" y2="152"/>
+          </g>
+          <polygon id="areaHum" fill="url(#gradHum)" points=""/>
+          <polygon id="areaAir" fill="url(#gradAir)" points=""/>
+          <polyline id="lineHum" fill="none" stroke="#10b981" stroke-width="2" points=""/>
+          <polyline id="lineAir" fill="none" stroke="#38bdf8" stroke-width="2.5" points=""/>
+          <polyline id="lineProbe" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="5,4" points=""/>
+          <line id="crosshair" x1="-10" y1="0" x2="-10" y2="190" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3,3"/>
+        </svg>
+        <div id="chartTooltip" class="chart-tooltip num"></div>
+      </div>
+
+      <div class="legend-row">
+        <button id="togAir" class="legend-toggle" onclick="toggleSeries('air')"><span class="dot-swatch" style="background:var(--cyan);"></span>Air &deg;C</button>
+        <button id="togHum" class="legend-toggle" onclick="toggleSeries('hum')"><span class="dot-swatch" style="background:var(--emerald);"></span>Humidity %</button>
+        <button id="togProbe" class="legend-toggle" onclick="toggleSeries('probe')"><span class="dot-swatch" style="background:var(--yellow);"></span>Probe &deg;C</button>
+      </div>
+
+      <div class="stat-3">
+        <div class="mini-stat">
+          <div class="mini-stat-lbl">Air Min / Max</div>
+          <div id="statAirMM" class="mini-stat-val num">-- / --</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-lbl">Humidity Avg</div>
+          <div id="statHumAvg" class="mini-stat-val num">--%</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-lbl">Samples Logged</div>
+          <div id="statPts" class="mini-stat-val num">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Environmental Physics Breakdown</span>
+        <span class="chip cyan">LIVE</span>
+      </div>
+      <div class="diag-row"><span class="diag-k">Apparent Temperature (Heat Index)</span><span id="phyHeat" class="diag-v num">--.-&deg;C</span></div>
+      <div class="diag-row"><span class="diag-k">Dew Point Condensation Threshold</span><span id="phyDew" class="diag-v num">--.-&deg;C</span></div>
+      <div class="diag-row"><span class="diag-k">Probe Thermal Delta (Probe &minus; Air)</span><span id="phyDelta" class="diag-v num">--.-&deg;C</span></div>
+      <div class="diag-row"><span class="diag-k">Probe Thermal Rate of Change</span><span id="phyRate" class="diag-v num">--.--&deg;C/min</span></div>
+      <div class="diag-row"><span class="diag-k">Motion Events / Room Idle</span><span id="phyMotion" class="diag-v num">0 / 0s</span></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: STUDIO (AUDIO & OLED) -->
+  <section id="tab-studio" class="tab-panel">
+    <div class="studio-grid">
+      <!-- OLED Controller -->
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <span class="card-title">0.96&quot; OLED Display Controller</span>
+          <button class="chip cyan" style="cursor:pointer;" onclick="sendCmd('oled_wake')">Wake Screen</button>
+        </div>
+        <div class="btn-grid-5" style="margin-bottom:10px;">
+          <button id="pageAuto" class="btn active" onclick="sendCmd('oled_page','auto')"><span>Auto</span><span class="btn-sub">Cycle</span></button>
+          <button id="page0" class="btn" onclick="sendCmd('oled_page','0')"><span>Eyes</span><span class="btn-sub">Page 1</span></button>
+          <button id="page1" class="btn" onclick="sendCmd('oled_page','1')"><span>Gauges</span><span class="btn-sub">Page 2</span></button>
+          <button id="page2" class="btn" onclick="sendCmd('oled_page','2')"><span>Probe</span><span class="btn-sub">Page 3</span></button>
+          <button id="page3" class="btn" onclick="sendCmd('oled_page','3')"><span>System</span><span class="btn-sub">Page 4</span></button>
+        </div>
+        <div style="font-size:0.74rem;color:var(--muted);">
+          Physical display operates at 400kHz I2C (~15 FPS) with automatic burn-in sleep after <span id="studioSleepSec" class="num">180</span>s idle.
+        </div>
+      </div>
+
+      <!-- PAM8403 Audio Studio -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">PAM8403 50kHz Hi-Fi Audio Studio</span>
+          <span id="volLabel" class="chip cyan num">65% &bull; Studio Clean</span>
+        </div>
+
+        <div class="btn-grid-3" style="margin-bottom:10px;">
+          <button class="btn" onclick="sendCmd('chime')"><span>Greet Chirp</span><span class="btn-sub">Glide</span></button>
+          <button class="btn" onclick="sendCmd('coffee_melody')"><span>Coffee Song</span><span class="btn-sub">Marimba</span></button>
+          <button class="btn" onclick="sendCmd('boot_chime')"><span>Boot Chime</span><span class="btn-sub">Arpeggio</span></button>
+          <button class="btn" onclick="sendCmd('zen_bell')"><span>Zen Bell</span><span class="btn-sub">Fifths</span></button>
+          <button class="btn" onclick="sendCmd('r2_trill')"><span>R2 Trill</span><span class="btn-sub">Playful</span></button>
+          <button class="btn danger" onclick="sendCmd('siren')"><span>Siren Test</span><span class="btn-sub">Alert</span></button>
+        </div>
+
+        <div class="slider-row">
+          <button id="muteBtn" class="btn row" style="padding:8px 12px;" onclick="sendCmd('mute','toggle')">UNMUTED</button>
+          <button class="btn" style="padding:8px 10px;" onclick="stepVolume(-10)">-10%</button>
+          <input id="volSlider" type="range" min="0" max="100" value="65" oninput="previewVolLabel(this.value)" onchange="setVolume(this.value)">
+          <button class="btn" style="padding:8px 10px;" onclick="stepVolume(10)">+10%</button>
+        </div>
+
+        <div class="btn-grid-4" style="margin-bottom:12px;">
+          <button class="btn" onclick="setVolume(15)"><span>15%</span><span class="btn-sub">Whisper</span></button>
+          <button class="btn" onclick="setVolume(40)"><span>40%</span><span class="btn-sub">Desk</span></button>
+          <button class="btn" onclick="setVolume(65)"><span>65%</span><span class="btn-sub">Sweet</span></button>
+          <button class="btn" onclick="setVolume(100)"><span>100%</span><span class="btn-sub">Full</span></button>
+        </div>
+
+        <div style="font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:7px;">
+          Preamp Gain / Anti-Clipping Headroom
+        </div>
+        <div class="btn-grid-3" style="margin-bottom:10px;">
+          <button id="gain0" class="btn" onclick="sendCmd('gain_mode',0)"><span>Soft Night</span><span class="btn-sub">&plusmn;22 DAC</span></button>
+          <button id="gain1" class="btn active" onclick="sendCmd('gain_mode',1)"><span>Studio Clean</span><span class="btn-sub">&plusmn;58 DAC</span></button>
+          <button id="gain2" class="btn" onclick="sendCmd('gain_mode',2)"><span>High Boost</span><span class="btn-sub">&plusmn;110 DAC</span></button>
+        </div>
+        <button class="btn danger row" style="width:100%;" onclick="sendCmd('stop_audio')">Stop Active Sound Immediately</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SYSTEM & DIAGNOSTICS -->
+  <section id="tab-system" class="tab-panel">
+    <div class="system-grid">
+      <div class="col-stack">
+        <!-- Hardware Health -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Hardware &amp; MCU Telemetry</span>
+            <span id="sysVerChip" class="chip cyan num">v3.0.0</span>
+          </div>
+          <div class="diag-row"><span class="diag-k">0.96&quot; I2C OLED (SDA 21 / SCL 22)</span><span id="diagOled" class="diag-v">--</span></div>
+          <div class="diag-row"><span class="diag-k">DHT22 Air Sensor (GPIO 4)</span><span id="diagDht" class="diag-v">--</span></div>
+          <div class="diag-row"><span class="diag-k">DS18B20 1-Wire Probe</span><span id="diagProbe" class="diag-v">--</span></div>
+          <div class="diag-row"><span class="diag-k">HC-SR501 PIR Radar (GPIO 27)</span><span id="diagPir" class="diag-v">--</span></div>
+          <div class="diag-row"><span class="diag-k">WiFi SSID / Signal</span><span id="diagWifi" class="diag-v num">--</span></div>
+          <div class="diag-row"><span class="diag-k">Heap Free / Min Ever</span><span id="diagHeap" class="diag-v num">--</span></div>
+          <div class="diag-row"><span class="diag-k">Last Reset Reason</span><span id="diagReset" class="diag-v">--</span></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;">
+            <button class="btn" onclick="sendCmd('rescan')"><span>Re-Scan</span><span class="btn-sub">I2C/1-Wire</span></button>
+            <button class="btn" onclick="sendCmd('test_push')"><span>Test Push</span><span class="btn-sub">ntfy.sh</span></button>
+            <button class="btn danger" onclick="confirmReboot()"><span>Reboot</span><span class="btn-sub">ESP32</span></button>
+          </div>
+        </div>
+
+        <!-- Live 1-Wire Oscilloscope -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Live 1-Wire Pin Oscilloscope</span>
+            <button class="btn primary row" style="padding:5px 12px;font-size:0.72rem;" onclick="runDiagnostics()">Run Scope Scan</button>
+          </div>
+          <div id="scopeOutput" class="scope-list">
+            <div style="font-size:0.78rem;color:var(--muted);">Tap &ldquo;Run Scope Scan&rdquo; to capture 4&mu;s 1-Wire presence waveforms across all candidate GPIOs.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-stack">
+        <!-- Smart Thresholds & Alerts -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Smart Thresholds &amp; Alerts</span>
+            <span class="chip">PERSISTENT</span>
+          </div>
+          <div class="form-grid">
+            <div class="field"><label>Coffee Target (&deg;C)</label><input id="setCoffee" class="input num" type="number" step="0.5" min="25" max="95"></div>
+            <div class="field"><label>High Heat Alert (&deg;C)</label><input id="setHiTemp" class="input num" type="number" step="0.5" min="20" max="55"></div>
+            <div class="field"><label>Cold Room Alert (&deg;C)</label><input id="setLoTemp" class="input num" type="number" step="0.5" min="-5" max="25"></div>
+            <div class="field"><label>High Humidity (%)</label><input id="setHiHum" class="input num" type="number" step="1" min="40" max="98"></div>
+            <div class="field"><label>OLED Sleep (sec)</label><input id="setOledSlp" class="input num" type="number" step="15" min="15" max="3600"></div>
+            <div class="field"><label>Auto-Arm Delay (sec)</label><input id="setAutoArm" class="input num" type="number" step="60" min="60" max="14400"></div>
+          </div>
+          <div class="diag-row" style="margin-top:8px;">
+            <span class="diag-k">ntfy.sh Cloud Push Notifications</span>
+            <input id="setNtfy" type="checkbox" style="width:18px;height:18px;accent-color:var(--cyan);">
+          </div>
+          <button class="btn primary row" style="width:100%;margin-top:10px;" onclick="saveSettings()">Save Thresholds to Flash</button>
+        </div>
+
+        <!-- WiFi Scanner & Provisioning -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">WiFi Provisioning</span>
+            <button class="btn row" style="padding:5px 11px;font-size:0.7rem;" onclick="scanWifi()">Scan Networks</button>
+          </div>
+          <div id="wifiScanList" class="wifi-list" style="display:none;"></div>
+          <div class="form-grid">
+            <div class="field"><label>WiFi SSID</label><input id="wifiSsidIn" class="input" type="text" placeholder="Router SSID"></div>
+            <div class="field"><label>WiFi Password</label><input id="wifiPassIn" class="input" type="password" placeholder="Password"></div>
+          </div>
+          <button class="btn primary row" style="width:100%;margin-top:10px;" onclick="saveWifi()">Connect &amp; Save WiFi</button>
+        </div>
+
+        <!-- App Link & Web OTA -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">PWA Connection &amp; Web OTA</span>
+            <span class="chip cyan">UPDATE</span>
+          </div>
+          <div class="form-grid" style="margin-bottom:10px;">
+            <div class="field"><label>Local Device URL (Optional)</label><input id="appBaseUrl" class="input" type="text" placeholder="http://maya.local"></div>
+            <div class="field"><label>Cloud MQTT ID</label><input id="appCloudId" class="input" type="text" placeholder="maya-sentinel-7788"></div>
+          </div>
+          <button class="btn row" style="width:100%;margin-bottom:12px;" onclick="saveAppLinks()">Apply App Link Settings</button>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <label style="font-size:0.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;">Firmware Binary (.bin)</label>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <input id="otaFile" class="input" type="file" accept=".bin" style="padding:7px;">
+              <button class="btn primary row" style="flex-shrink:0;" onclick="uploadOta()">Flash OTA</button>
+            </div>
+            <div class="meter" style="margin-top:8px;"><div id="otaBar" class="meter-fill" style="width:0%;background:var(--emerald);"></div></div>
+            <div id="otaStatus" style="font-size:0.72rem;color:var(--muted);margin-top:5px;">Ready for wireless OTA firmware update.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Mobile Bottom Navigation Dock -->
+<nav class="bottom-dock" aria-label="Mobile Navigation">
+  <button class="dock-btn active" data-tab="overview" onclick="switchTab('overview')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Overview</span>
+  </button>
+  <button class="dock-btn" data-tab="analytics" onclick="switchTab('analytics')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+    <span>Analytics</span>
+  </button>
+  <button class="dock-btn" data-tab="studio" onclick="switchTab('studio')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+    <span>Studio</span>
+  </button>
+  <button class="dock-btn" data-tab="system" onclick="switchTab('system')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>System</span>
+  </button>
+</nav>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let cloudId = localStorage.getItem('maya_cloud_id') || 'maya-sentinel-7788';
+let baseUrl = (localStorage.getItem('maya_base_url') || '').replace(/\/+$/, '');
+let mqttClient = null;
+let pollInFlight = false;
+let lastLocalOkMs = 0;
+let lastLatencyMs = 0;
+let settingsHydrated = false;
+let historyLoaded = false;
+
+const seriesVisible = { air: true, hum: true, probe: true };
+let histData = []; // [{ts, air, hum, probe}]
+const MAX_HIST = 90;
+
+function apiUrl(path) {
+  if (baseUrl) return baseUrl + path;
+  if (location.protocol === 'file:') return 'http://maya.local' + path;
+  return path;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  if (name === 'analytics' && !historyLoaded) fetchHistory();
+  if (name === 'analytics') renderChart();
+}
+
+function pushChartPoint(ts, air, hum, probe) {
+  histData.push({ ts, air, hum, probe });
+  if (histData.length > MAX_HIST) histData.shift();
+  if ($('tab-analytics').classList.contains('active')) renderChart();
+}
+
+function toggleSeries(key) {
+  seriesVisible[key] = !seriesVisible[key];
+  $('togAir').classList.toggle('off', !seriesVisible.air);
+  $('togHum').classList.toggle('off', !seriesVisible.hum);
+  $('togProbe').classList.toggle('off', !seriesVisible.probe);
+  renderChart();
+}
+
+function buildPoints(arr, minV, maxV, w, h, pad) {
+  if (arr.length === 0) return '';
+  if (arr.length === 1) {
+    const y = h - pad - ((arr[0] - minV) / (maxV - minV || 1)) * (h - pad * 2);
+    return `0,${y.toFixed(1)} ${w},${y.toFixed(1)}`;
+  }
+  return arr.map((v, i) => {
+    const x = (i / (arr.length - 1)) * w;
+    const norm = Math.max(0, Math.min(1, (v - minV) / (maxV - minV || 1)));
+    const y = (h - pad) - norm * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+}
+
+function renderChart() {
+  const W = 600, H = 190, PAD = 16;
+  const airs = histData.map((d) => d.air);
+  const hums = histData.map((d) => d.hum);
+  const probes = histData.map((d) => d.probe);
+
+  const allTemps = [...(seriesVisible.air ? airs : []), ...(seriesVisible.probe ? probes : [])];
+  const tMin = allTemps.length ? Math.floor(Math.min(...allTemps) - 2) : 15;
+  const tMax = allTemps.length ? Math.ceil(Math.max(...allTemps) + 2) : 40;
+
+  const pAir = seriesVisible.air ? buildPoints(airs, tMin, tMax, W, H, PAD) : '';
+  const pHum = seriesVisible.hum ? buildPoints(hums, 0, 100, W, H, PAD) : '';
+  const pProbe = seriesVisible.probe ? buildPoints(probes, tMin, tMax, W, H, PAD) : '';
+
+  $('lineAir').setAttribute('points', pAir);
+  $('areaAir').setAttribute('points', pAir ? `0,${H} ${pAir} ${W},${H}` : '');
+  $('lineHum').setAttribute('points', pHum);
+  $('areaHum').setAttribute('points', pHum ? `0,${H} ${pHum} ${W},${H}` : '');
+  $('lineProbe').setAttribute('points', pProbe);
+
+  if (airs.length) {
+    $('statAirMM').textContent = `${Math.min(...airs).toFixed(1)} / ${Math.max(...airs).toFixed(1)}°C`;
+    const avgH = hums.reduce((a, b) => a + b, 0) / hums.length;
+    $('statHumAvg').textContent = `${avgH.toFixed(1)}%`;
+  }
+  $('statPts').textContent = String(histData.length);
+}
+
+// Interactive Chart Crosshair
+(function bindChartHover() {
+  const svg = $('chartSvg');
+  const tip = $('chartTooltip');
+  const cross = $('crosshair');
+  const move = (clientX) => {
+    if (!histData.length) return;
+    const rect = svg.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const idx = Math.round(ratio * (histData.length - 1));
+    const d = histData[idx];
+    const xSvg = (histData.length > 1) ? (idx / (histData.length - 1)) * 600 : 300;
+    cross.setAttribute('x1', xSvg.toFixed(1));
+    cross.setAttribute('x2', xSvg.toFixed(1));
+    tip.innerHTML = `Air: <b style="color:var(--cyan)">${d.air.toFixed(1)}°C</b> &bull; RH: <b style="color:var(--emerald)">${d.hum.toFixed(0)}%</b> &bull; Probe: <b style="color:var(--yellow)">${d.probe.toFixed(1)}°C</b>`;
+    tip.classList.add('show');
+  };
+  svg.addEventListener('mousemove', (e) => move(e.clientX));
+  svg.addEventListener('touchmove', (e) => { if (e.touches[0]) move(e.touches[0].clientX); }, { passive: true });
+  svg.addEventListener('mouseleave', () => { tip.classList.remove('show'); cross.setAttribute('x1', -10); cross.setAttribute('x2', -10); });
+})();
+
+function hydrateSettingsInputs(d) {
+  if (settingsHydrated) return;
+  const active = document.activeElement;
+  if (active && active.tagName === 'INPUT') return;
+  if (d.coffeeTarget !== undefined) $('setCoffee').value = d.coffeeTarget;
+  if (d.highTempAlert !== undefined) $('setHiTemp').value = d.highTempAlert;
+  if (d.lowTempAlert !== undefined) $('setLoTemp').value = d.lowTempAlert;
+  if (d.highHumidity !== undefined) $('setHiHum').value = d.highHumidity;
+  if (d.oledSleepSec !== undefined) {
+    $('setOledSlp').value = d.oledSleepSec;
+    $('studioSleepSec').textContent = d.oledSleepSec;
+  }
+  if (d.autoArmSec !== undefined) $('setAutoArm').value = d.autoArmSec;
+  if (d.ntfyEnabled !== undefined) $('setNtfy').checked = !!d.ntfyEnabled;
+  if (d.cloudId) $('appCloudId').value = d.cloudId;
+  $('appBaseUrl').value = baseUrl;
+  settingsHydrated = true;
+}
+
+function updateUI(d, source) {
+  const isLocal = source === 'Local WiFi';
+  const upMin = Math.floor((d.uptime || 0) / 60);
+  const upSec = (d.uptime || 0) % 60;
+
+  const badge = $('connBadge');
+  badge.textContent = isLocal ? `LOCAL • ${lastLatencyMs}ms` : 'CLOUD MQTT';
+  badge.className = 'conn-badge' + (isLocal ? '' : ' cloud');
+
+  const dot = $('statusDot');
+  dot.className = 'status-dot' + (d.alarm ? ' alarm' : (isLocal ? '' : ' cloud'));
+
+  $('connMeta').textContent = `${d.ip || 'Cloud'} • Up ${upMin}m ${upSec}s`;
+
+  // Comfort Ring
+  const comfort = Math.max(0, Math.min(100, Number(d.comfort ?? 90)));
+  $('comfortBadge').textContent = `${comfort}%`;
+  const ring = $('comfortRing');
+  const circ = 88;
+  ring.style.strokeDashoffset = (circ - (comfort / 100) * circ).toFixed(1);
+  ring.style.stroke = comfort >= 75 ? 'var(--emerald)' : (comfort >= 45 ? 'var(--amber)' : 'var(--rose)');
+
+  // Mood & Eyes
+  const moodNames = ['happy', 'curious', 'sleepy', 'hot', 'cold', 'alert', 'love'];
+  const moodIdx = Number(d.mood || 0);
+  const moodKey = moodNames[moodIdx] || 'happy';
+  document.documentElement.setAttribute('data-mood', moodKey);
+  $('moodBadge').textContent = 'MOOD: ' + moodKey.toUpperCase();
+  $('eyesStage').className = 'eyes-stage mood-' + moodKey;
+
+  // Sensor Metrics
+  const air = Number(d.airTemp ?? 25);
+  const hum = Number(d.humidity ?? 50);
+  const probe = Number(d.probeTemp ?? 25);
+  const probeOk = !!d.probeValid;
+  const dhtOk = d.dhtValid !== false;
+
+  $('airTemp').textContent = dhtOk ? `${air.toFixed(1)}°C` : 'ERR';
+  $('heatIndex').innerHTML = `Feels Like: <strong>${Number(d.heatIndex ?? air).toFixed(1)}°C</strong>`;
+  $('tempBar').style.width = `${Math.min(100, Math.max(8, (air / 45) * 100))}%`;
+  $('dhtChip').textContent = dhtOk ? 'DHT22 OK' : 'CHECK';
+  $('dhtChip').className = 'chip' + (dhtOk ? '' : ' warn');
+
+  $('humidity').textContent = dhtOk ? `${hum.toFixed(1)}%` : 'ERR';
+  $('dewPoint').innerHTML = `Dew Point: <strong>${Number(d.dewPoint ?? 15).toFixed(1)}°C</strong>`;
+  $('humBar').style.width = `${Math.min(100, Math.max(5, hum))}%`;
+
+  $('probeTemp').textContent = probeOk ? `${probe.toFixed(1)}°C` : 'N/A';
+  $('drinkStatus').textContent = d.drinkStatus || 'Standby';
+  $('probeBar').style.width = probeOk ? `${Math.min(100, Math.max(8, (probe / 90) * 100))}%` : '6%';
+  $('probeChip').textContent = probeOk ? `GPIO ${d.probePin || 18}` : 'OFFLINE';
+  $('probeChip').className = 'chip' + (probeOk ? '' : ' warn');
+
+  const motion = !!d.motion;
+  $('motionState').textContent = motion ? 'MOTION' : 'QUIET';
+  $('motionState').style.color = motion ? 'var(--yellow)' : 'var(--text)';
+  $('motionMeta').innerHTML = `Events: <strong>${d.motionCount || 0}</strong> &bull; Idle ${d.idleSec || 0}s`;
+  $('pirBar').style.width = motion ? '100%' : '8%';
+  $('pirChip').textContent = motion ? 'ACTIVE' : `GPIO ${d.pirPin || 27}`;
+  $('pirChip').className = 'chip' + (motion ? ' motion' : '');
+
+  // OLED Mirror
+  const modeNames = ['COMPANION', 'SENTINEL', 'LAB PROBE', 'AUTO-AI'];
+  const m = Number(d.mode || 0);
+  const eff = Number(d.effMode ?? m);
+  $('oledMode').textContent = modeNames[eff] || 'COMPANION';
+  $('oledPir').textContent = motion ? 'PIR: MOTION!' : 'PIR: IDLE';
+  $('oledLink').textContent = (d.wifiOk === false ? 'AP' : 'WIFI') + (d.cloudOk ? '+CLD' : '');
+  $('oledStripLeft').textContent = `Air:${air.toFixed(1)}C RH:${hum.toFixed(0)}%`;
+  $('oledStripRight').textContent = probeOk ? `P:${probe.toFixed(1)}C` : `AI:${comfort}%`;
+  $('aiInsight').textContent = d.insight || 'All systems nominal.';
+
+  // Mode Grid
+  $('activeModeTag').textContent = modeNames[m] || 'COMPANION';
+  for (let i = 0; i < 4; i++) {
+    const el = $('mode' + i);
+    if (!el) continue;
+    el.className = 'mode-btn' + (i === m ? (i === 1 ? ' sentinel-active' : ' active') : '');
+  }
+
+  // Snapshot & Physics Breakdown
+  const delta = Number(d.tempDelta ?? 0);
+  const rate = Number(d.probeRate ?? 0);
+  $('snapDelta').textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}°C`;
+  $('snapRate').textContent = `${rate >= 0 ? '+' : ''}${rate.toFixed(2)}/m`;
+  $('snapVol').textContent = d.muted ? 'MUTED' : `${d.volume ?? 65}%`;
+  $('phyHeat').textContent = `${Number(d.heatIndex ?? air).toFixed(1)}°C`;
+  $('phyDew').textContent = `${Number(d.dewPoint ?? 14).toFixed(1)}°C`;
+  $('phyDelta').textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}°C`;
+  $('phyRate').textContent = `${rate >= 0 ? '+' : ''}${rate.toFixed(2)}°C/min`;
+  $('phyMotion').textContent = `${d.motionCount || 0} / ${d.idleSec || 0}s`;
+
+  // OLED Page Highlight
+  const locked = !!d.oledLocked;
+  const pIdx = Number(d.oledPage || 0);
+  $('pageAuto').classList.toggle('active', !locked);
+  for (let p = 0; p < 4; p++) {
+    $('page' + p).classList.toggle('active', locked && pIdx === p);
+  }
+
+  // Audio Studio
+  if (d.volume !== undefined) {
+    const vol = Number(d.volume);
+    const muted = !!d.muted;
+    const gm = Number(d.gainMode ?? 1);
+    const gmNames = ['Soft Night', 'Studio Clean', 'High Boost'];
+    const slider = $('volSlider');
+    if (slider && document.activeElement !== slider) slider.value = vol;
+    $('volLabel').textContent = muted
+      ? `MUTED (${vol}%) • ${gmNames[gm] || 'Studio Clean'}`
+      : `${vol}% • ${gmNames[gm] || 'Studio Clean'}`;
+    const muteBtn = $('muteBtn');
+    muteBtn.textContent = muted ? 'MUTED' : 'UNMUTED';
+    muteBtn.className = 'btn row' + (muted ? ' danger' : '');
+    for (let g = 0; g < 3; g++) {
+      $('gain' + g).classList.toggle('active', g === gm);
+    }
+  }
+
+  // System Diagnostics
+  $('sysVerChip').textContent = 'v' + (d.version || '3.0.0');
+  $('diagOled').textContent = d.oledOk === false ? 'NOT FOUND' : `0x${Number(d.oledAddr || 0x3C).toString(16).toUpperCase()} ONLINE`;
+  $('diagOled').style.color = d.oledOk === false ? 'var(--amber)' : 'var(--emerald)';
+  $('diagDht').textContent = dhtOk ? `ONLINE (${air.toFixed(1)}°C / ${hum.toFixed(0)}%)` : 'CHECK GPIO 4';
+  $('diagDht').style.color = dhtOk ? 'var(--emerald)' : 'var(--rose)';
+  $('diagProbe').textContent = probeOk ? `ONLINE (${probe.toFixed(1)}°C on GPIO ${d.probePin || 18})` : (d.oneWireDiag || 'Offline');
+  $('diagProbe').style.color = probeOk ? 'var(--emerald)' : 'var(--amber)';
+  $('diagPir').textContent = `READY (GPIO ${d.pirPin || 27} • ${d.motionCount || 0} hits)`;
+  $('diagPir').style.color = 'var(--emerald)';
+  $('diagWifi').textContent = d.wifiOk ? `${d.ssid || ''} (${d.rssi || 0} dBm)` : `AP Mode (${d.apIp || '192.168.4.1'})`;
+  if (d.freeHeap) {
+    $('diagHeap').textContent = `${(d.freeHeap / 1024).toFixed(1)} KB / Min ${(d.minFreeHeap / 1024).toFixed(1)} KB`;
+  }
+  $('diagReset').textContent = d.resetReason || 'UNKNOWN';
+
+  $('alarmBanner').classList.toggle('active', !!d.alarm);
+
+  hydrateSettingsInputs(d);
+  pushChartPoint(d.uptime || 0, air, hum, probeOk ? probe : air);
+}
+
+async function pollLocal() {
+  if (pollInFlight || document.hidden) return;
+  pollInFlight = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
+  const t0 = performance.now();
+  try {
+    const r = await fetch(apiUrl('/api/status'), { signal: ctrl.signal, cache: 'no-store' });
+    if (r.ok) {
+      lastLatencyMs = Math.round(performance.now() - t0);
+      const d = await r.json();
+      lastLocalOkMs = Date.now();
+      updateUI(d, 'Local WiFi');
+      if (!historyLoaded) fetchHistory();
+    }
+  } catch (e) {
+    if (Date.now() - lastLocalOkMs > 8000 && (!mqttClient || !mqttClient.connected)) {
+      $('connBadge').textContent = 'OFFLINE';
+      $('connBadge').className = 'conn-badge offline';
+      $('statusDot').className = 'status-dot offline';
+    }
+  } finally {
+    clearTimeout(timer);
+    pollInFlight = false;
+  }
+}
+
+async function fetchHistory() {
+  try {
+    const r = await fetch(apiUrl('/api/history'), { cache: 'no-store' });
+    if (!r.ok) return;
+    const h = await r.json();
+    if (Array.isArray(h.samples) && h.samples.length > 0) {
+      histData = h.samples.map((row) => ({
+        ts: row[0],
+        air: Number(row[1]),
+        hum: Number(row[2]),
+        probe: Number(row[3])
+      }));
+      historyLoaded = true;
+      renderChart();
+    }
+  } catch (e) {}
+}
+
+function connectCloudMQTT() {
+  if (typeof window.mqtt === 'undefined') return;
+  try {
+    if (mqttClient) { try { mqttClient.end(true); } catch(e) {} }
+    mqttClient = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', { reconnectPeriod: 5000 });
+    mqttClient.on('connect', () => {
+      mqttClient.subscribe('maya/' + cloudId + '/telemetry');
+    });
+    mqttClient.on('message', (topic, payload) => {
+      if (Date.now() - lastLocalOkMs < 3500) return; // Prefer faster local LAN updates when active
+      try {
+        const d = JSON.parse(payload.toString());
+        updateUI(d, 'Global Cloud');
+      } catch (e) {}
+    });
+  } catch (e) {}
+}
+
+// Non-blocking async MQTT script loader (zero hang in offline AP mode)
+(function loadMqttAsync() {
+  if (!navigator.onLine) return;
+  const s = document.createElement('script');
+  s.src = 'https://unpkg.com/mqtt/dist/mqtt.min.js';
+  s.async = true;
+  s.onload = connectCloudMQTT;
+  document.body.appendChild(s);
+})();
+
+async function sendCmd(cmd, val) {
+  const strVal = (val !== undefined && val !== null) ? String(val) : '';
+  const toastMap = {
+    disarm: 'Alarm disarmed',
+    rescan: 'Hardware bus re-scanned',
+    test_push: 'Test push alert queued',
+    stop_audio: 'Audio silenced',
+    oled_wake: 'OLED screen woken'
+  };
+  try {
+    const r = await fetch(apiUrl('/api/cmd?cmd=' + encodeURIComponent(cmd) + '&val=' + encodeURIComponent(strVal)), { method: 'POST' });
+    if (r.ok) {
+      if (toastMap[cmd]) showToast(toastMap[cmd]);
+      setTimeout(pollLocal, 120);
+      return;
+    }
+  } catch (e) {}
+  if (mqttClient && mqttClient.connected) {
+    mqttClient.publish('maya/' + cloudId + '/cmd', JSON.stringify({ cmd, val: strVal }));
+    showToast('Sent via Cloud MQTT');
+  } else {
+    showToast('Device unreachable');
+  }
+}
+
+function setMode(m) { sendCmd('mode', m); }
+function previewVolLabel(v) { $('volLabel').textContent = v + '%'; }
+function setVolume(v) {
+  const clamped = Math.max(0, Math.min(100, Number(v)));
+  $('volSlider').value = clamped;
+  $('volLabel').textContent = clamped + '%';
+  sendCmd('volume', clamped);
+}
+function stepVolume(delta) { setVolume(Number($('volSlider').value || 65) + delta); }
+
+async function runDiagnostics() {
+  const out = $('scopeOutput');
+  out.innerHTML = '<div style="font-size:0.78rem;color:var(--cyan);">Capturing 4&mu;s 1-Wire waveforms across GPIOs...</div>';
+  try {
+    const r = await fetch(apiUrl('/api/diag'));
+    const data = await r.json();
+    let html = '';
+    if (Array.isArray(data.pins)) {
+      data.pins.forEach((p) => {
+        const color = p.valid ? 'var(--emerald)' : (p.present ? 'var(--amber)' : 'var(--muted)');
+        html += `<div class="scope-item">
+          <div style="display:flex;justify-content:space-between;font-weight:700;">
+            <span>GPIO ${p.gpio} ${p.valid ? '• ' + Number(p.tempC).toFixed(2) + '°C' : ''}</span>
+            <span style="color:${color};">${p.valid ? 'VALID' : (p.present ? 'PRESENCE' : 'IDLE')}</span>
+          </div>
+          <div style="color:var(--muted);margin-top:2px;">${escHtml(p.diag || '')}</div>
+          ${p.wave ? `<div class="scope-wave">${escHtml(p.wave)}</div>` : ''}
+        </div>`;
+      });
+    }
+    out.innerHTML = html || '<div style="color:var(--muted);">No diagnostic data returned.</div>';
+  } catch (e) {
+    out.innerHTML = '<div style="color:var(--rose);">Failed to reach /api/diag on device.</div>';
+  }
+}
+
+async function saveSettings() {
+  const payload = {
+    coffeeTarget: Number($('setCoffee').value),
+    highTempAlert: Number($('setHiTemp').value),
+    lowTempAlert: Number($('setLoTemp').value),
+    highHumidity: Number($('setHiHum').value),
+    oledSleepSec: Number($('setOledSlp').value),
+    autoArmSec: Number($('setAutoArm').value),
+    ntfyEnabled: $('setNtfy').checked
+  };
+  try {
+    const r = await fetch(apiUrl('/api/settings'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (r.ok) {
+      settingsHydrated = false;
+      showToast('Thresholds saved to ESP32 Flash');
+      setTimeout(pollLocal, 150);
+    } else {
+      showToast('Failed to save settings');
+    }
+  } catch (e) {
+    showToast('Device offline');
+  }
+}
+
+async function scanWifi() {
+  const box = $('wifiScanList');
+  box.style.display = 'flex';
+  box.innerHTML = '<div style="font-size:0.78rem;color:var(--cyan);padding:6px;">Scanning 2.4GHz WiFi channels...</div>';
+  try {
+    const r = await fetch(apiUrl('/api/wifi/scan'));
+    const data = await r.json();
+    if (!data.networks || !data.networks.length) {
+      box.innerHTML = '<div style="font-size:0.78rem;color:var(--muted);padding:6px;">No networks found.</div>';
+      return;
+    }
+    const lockSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px;margin-left:5px;opacity:0.75;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+    box.innerHTML = data.networks.map((n) => `
+      <div class="wifi-item" data-ssid="${escHtml(n.ssid)}" onclick="$('wifiSsidIn').value=this.dataset.ssid;$('wifiPassIn').focus();">
+        <span>${escHtml(n.ssid)}${n.enc ? lockSvg : ''}</span>
+        <span class="num" style="color:var(--cyan);font-size:0.72rem;">${n.rssi} dBm</span>
+      </div>
+    `).join('');
+  } catch (e) {
+    box.innerHTML = '<div style="font-size:0.78rem;color:var(--rose);padding:6px;">WiFi scan unavailable.</div>';
+  }
+}
+
+async function saveWifi() {
+  const ssid = $('wifiSsidIn').value.trim();
+  const pass = $('wifiPassIn').value;
+  if (!ssid) { showToast('Enter a WiFi SSID'); return; }
+  try {
+    const r = await fetch(apiUrl('/api/wifi?ssid=' + encodeURIComponent(ssid) + '&pass=' + encodeURIComponent(pass)), { method: 'POST' });
+    if (r.ok) showToast('WiFi saved! Reconnecting...');
+    else showToast('Failed to update WiFi');
+  } catch (e) {
+    showToast('Device unreachable');
+  }
+}
+
+function saveAppLinks() {
+  baseUrl = $('appBaseUrl').value.trim().replace(/\/+$/, '');
+  const newCid = $('appCloudId').value.trim();
+  if (baseUrl) localStorage.setItem('maya_base_url', baseUrl);
+  else localStorage.removeItem('maya_base_url');
+
+  if (newCid.length >= 4) {
+    cloudId = newCid;
+    localStorage.setItem('maya_cloud_id', cloudId);
+    connectCloudMQTT();
+  }
+  showToast('Connection preferences updated');
+  pollLocal();
+}
+
+function uploadOta() {
+  const file = $('otaFile').files[0];
+  if (!file) { showToast('Select a .bin firmware file'); return; }
+  const bar = $('otaBar');
+  const st = $('otaStatus');
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', apiUrl('/api/ota'), true);
+  xhr.upload.onprogress = (ev) => {
+    if (ev.lengthComputable) {
+      const pct = Math.round((ev.loaded / ev.total) * 100);
+      bar.style.width = pct + '%';
+      st.textContent = `Uploading firmware: ${pct}%`;
+    }
+  };
+  xhr.onload = () => {
+    if (xhr.status === 200) {
+      bar.style.width = '100%';
+      st.textContent = 'OTA Complete! ESP32 rebooting...';
+      showToast('OTA Success! Rebooting...');
+    } else {
+      st.textContent = 'OTA Failed: ' + xhr.responseText;
+    }
+  };
+  xhr.onerror = () => { st.textContent = 'OTA upload interrupted.'; };
+  const fd = new FormData();
+  fd.append('update', file);
+  xhr.send(fd);
+}
+
+function confirmReboot() {
+  if (confirm('Reboot M.A.Y.A. Sentinel ESP32 now?')) {
+    sendCmd('reboot');
+    showToast('Rebooting ESP32...');
+  }
+}
+
+// Natural Virtual OLED Saccades & Blinking
+setInterval(() => {
+  if (document.hidden) return;
+  const ox = Math.floor(Math.random() * 11) - 5;
+  const oy = Math.floor(Math.random() * 7) - 3;
+  $('pupilL').style.transform = `translate(${ox}px, ${oy}px)`;
+  $('pupilR').style.transform = `translate(${ox}px, ${oy}px)`;
+}, 1600);
+
+setInterval(() => {
+  if (document.hidden) return;
+  const eL = $('eyeL'), eR = $('eyeR');
+  eL.classList.add('blink'); eR.classList.add('blink');
+  setTimeout(() => { eL.classList.remove('blink'); eR.classList.remove('blink'); }, 125);
+}, 3400);
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) pollLocal();
+});
+
+setInterval(pollLocal, 1800);
+pollLocal();
+</script>
+</body>
+</html>

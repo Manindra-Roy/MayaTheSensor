@@ -1,0 +1,9 @@
+{
+  "name": "M.A.Y.A. Sentinel AI",
+  "short_name": "MAYA AI",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050810",
+  "theme_color": "#050810",
+  "description": "M.A.Y.A. Sentinel AI v3.0.0 — Obsidian Glass Hardware Companion, Telemetry & Room Guardian"
+}
