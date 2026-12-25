@@ -3,17 +3,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- M.A.Y.A. Split-Blade M monochrome silhouette inside adaptive safe zone -->
+    <!-- M.A.Y.A. Continuous Precision Ribbon M monochrome silhouette -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M31.2,37.87 L39.6,50.47 L39.6,75.2 L31.2,69.8 Z" />
+        android:pathData="M 31.5,37 A 4,4 0 0,1 39.5,37 L 39.5,71 A 4,4 0 0,1 31.5,71 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M76.8,37.87 L68.4,50.47 L68.4,75.2 L76.8,69.8 Z" />
+        android:pathData="M 68.5,37 A 4,4 0 0,1 76.5,37 L 76.5,71 A 4,4 0 0,1 68.5,71 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M31.2,33 L41.3,33 L54,52.06 L66.7,33 L76.8,33 L55.6,64.8 L52.4,64.8 Z" />
+        android:pathData="M 75.40,39.75 L 56.90,59.25 A 4,4 0 1,1 51.10,53.75 L 69.60,34.25 A 4,4 0 1,1 75.40,39.75 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M54,32.8 L59.1,37.9 L54,43 L48.9,37.9 Z" />
+        android:pathData="M 38.40,34.25 L 56.90,53.75 A 4,4 0 1,1 51.10,59.25 L 32.60,39.75 A 4,4 0 1,1 38.40,34.25 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 54,67 A 4,4 0 1,1 54,75 A 4,4 0 1,1 54,67 Z" />
 </vector>

@@ -1,22 +1,26 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="56"
-    android:viewportHeight="56">
-    <!-- Left blade pillar -->
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <!-- Left vertical pillar -->
     <path
-        android:fillColor="#FFF3F2EE"
-        android:pathData="M5.2,11.87 L13.6,24.47 L13.6,49.2 L5.2,43.8 Z" />
-    <!-- Right blade pillar -->
+        android:fillColor="#FFCBD5E1"
+        android:pathData="M 7.5,13 A 4,4 0 0,1 15.5,13 L 15.5,47 A 4,4 0 0,1 7.5,47 Z" />
+    <!-- Right vertical pillar -->
     <path
-        android:fillColor="#FFF3F2EE"
-        android:pathData="M50.8,11.87 L42.4,24.47 L42.4,49.2 L50.8,43.8 Z" />
-    <!-- Central flat-tipped V-chevron -->
+        android:fillColor="#FFCBD5E1"
+        android:pathData="M 44.5,13 A 4,4 0 0,1 52.5,13 L 52.5,47 A 4,4 0 0,1 44.5,47 Z" />
+    <!-- Right-rising diagonal ribbon (back fold) -->
     <path
-        android:fillColor="#FF00D8F5"
-        android:pathData="M5.2,7 L15.3,7 L28,26.06 L40.7,7 L50.8,7 L29.6,38.8 L26.4,38.8 Z" />
-    <!-- 45-degree diamond sensor core -->
+        android:fillColor="#FFE6ECF3"
+        android:pathData="M 51.40,15.75 L 32.90,35.25 A 4,4 0 1,1 27.10,29.75 L 45.60,10.25 A 4,4 0 1,1 51.40,15.75 Z" />
+    <!-- Left-descending diagonal ribbon (front fold) -->
     <path
-        android:fillColor="#FFFF5A26"
-        android:pathData="M28,6.8 L33.1,11.9 L28,17 L22.9,11.9 Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M 14.40,10.25 L 32.90,29.75 A 4,4 0 1,1 27.10,35.25 L 8.60,15.75 A 4,4 0 1,1 14.40,10.25 Z" />
+    <!-- Centered cyan sensor dot -->
+    <path
+        android:fillColor="#FF00E5FF"
+        android:pathData="M 30,43 A 4,4 0 1,1 30,51 A 4,4 0 1,1 30,43 Z" />
 </vector>
