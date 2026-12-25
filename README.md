@@ -1,4 +1,4 @@
-# M.A.Y.A. Sentinel AI (v4.1.1)
+# M.A.Y.A. Sentinel AI (v4.1.2)
 
 **M.A.Y.A.** (*Multi-Sensor Autonomous Yielding Assistant*) is an ESP32-WROOM-32 smart desk companion, environmental monitor, and away-room security sentinel with an embedded gzipped Progressive Web App (PWA) and a native Jetpack Compose Android companion app.
 
@@ -34,19 +34,19 @@
 
 ## Installation from GitHub Releases
 
-Download the assets from the [v4.1.1 Release](https://github.com/Manindra-Roy/MayaTheSensor/releases/tag/v4.1.1) and verify their hashes against `SHA256SUMS.txt`.
+Download the assets from the [v4.1.2 Release](https://github.com/Manindra-Roy/MayaTheSensor/releases/tag/v4.1.2) and verify their hashes against `SHA256SUMS.txt`.
 
 ### 1. Android App
-- Install `maya-sentinel-v4.1.1-release.apk` on Android 8.0+ (`minSdk 26`).
+- Install `maya-sentinel-v4.1.2-release.apk` on Android 8.0+ (`minSdk 26`).
 - Future releases can be checked, downloaded, SHA-256 verified, and installed directly inside the app via **System (`05 SYS`) → `SYS//08 APP UPDATES`**.
 
 ### 2. ESP32 Firmware (OTA Update)
-- Upload `MayaTheSensor-v4.1.1-ota.bin` directly to an existing M.A.Y.A. device via `http://maya.local/api/ota` or from the web/Android UI.
+- Upload `MayaTheSensor-v4.1.2-ota.bin` directly to an existing M.A.Y.A. device via `http://maya.local/api/ota` or from the web/Android UI.
 
 ### 3. ESP32 Firmware (Full USB Flash)
-- Flash `MayaTheSensor-v4.1.1-merged.bin` starting at address `0x0` using `esptool`:
+- Flash `MayaTheSensor-v4.1.2-merged.bin` starting at address `0x0` using `esptool`:
   ```powershell
-  esptool --chip esp32 --port COM3 --baud 460800 write_flash 0x0 MayaTheSensor-v4.1.1-merged.bin
+  esptool --chip esp32 --port COM3 --baud 460800 write_flash 0x0 MayaTheSensor-v4.1.2-merged.bin
   ```
 
 ## WiFi & Cloud Setup

@@ -14,13 +14,9 @@
     <!-- Right-rising diagonal ribbon (back fold) -->
     <path
         android:fillColor="#FFE6ECF3"
-        android:pathData="M 51.40,15.75 L 32.90,35.25 A 4,4 0 1,1 27.10,29.75 L 45.60,10.25 A 4,4 0 1,1 51.40,15.75 Z" />
+        android:pathData="M 51.50,15.64 L 33.00,36.64 A 4,4 0 1,1 27.00,31.36 L 45.50,10.36 A 4,4 0 1,1 51.50,15.64 Z" />
     <!-- Left-descending diagonal ribbon (front fold) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M 14.40,10.25 L 32.90,29.75 A 4,4 0 1,1 27.10,35.25 L 8.60,15.75 A 4,4 0 1,1 14.40,10.25 Z" />
-    <!-- Centered cyan sensor dot -->
-    <path
-        android:fillColor="#FF00E5FF"
-        android:pathData="M 30,43 A 4,4 0 1,1 30,51 A 4,4 0 1,1 30,43 Z" />
+        android:pathData="M 14.50,10.36 L 33.00,31.36 A 4,4 0 1,1 27.00,36.64 L 8.50,15.64 A 4,4 0 1,1 14.50,10.36 Z" />
 </vector>

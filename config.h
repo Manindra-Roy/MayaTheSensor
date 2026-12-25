@@ -8,7 +8,7 @@
 // ============================================================================
 
 #define MAYA_DEVICE_NAME    "MAYA Sentinel AI"
-#define MAYA_VERSION        "4.1.1"
+#define MAYA_VERSION        "4.1.2"
 #define MAYA_MDNS_HOSTNAME  "maya"   // Access locally at http://maya.local
 
 // ----------------------------------------------------------------------------

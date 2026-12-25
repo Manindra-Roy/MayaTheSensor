@@ -130,7 +130,7 @@ data class MayaSettings(
 
 data class MayaTelemetry(
     val device: String = "MAYA Sentinel AI",
-    val version: String = "4.1.1",
+    val version: String = "4.1.2",
     val cloudId: String = "maya-sentinel-7788",
     val uptimeSec: Long = 0L,
     val mode: MayaMode = MayaMode.COMPANION,
@@ -193,7 +193,7 @@ data class MayaTelemetry(
             val air = j.optFiniteFloat("airTemp", 25.0f)
             return MayaTelemetry(
                 device = j.optString("device", "MAYA Sentinel AI"),
-                version = j.optString("version", "4.1.1"),
+                version = j.optString("version", "4.1.2"),
                 cloudId = j.optString("cloudId", "maya-sentinel-7788"),
                 uptimeSec = j.optLong("uptime", 0L).coerceAtLeast(0L),
                 mode = MayaMode.fromId(j.optInt("mode", 0)),

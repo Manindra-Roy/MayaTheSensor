@@ -12,11 +12,8 @@
         android:pathData="M 68.5,37 A 4,4 0 0,1 76.5,37 L 76.5,71 A 4,4 0 0,1 68.5,71 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M 75.40,39.75 L 56.90,59.25 A 4,4 0 1,1 51.10,53.75 L 69.60,34.25 A 4,4 0 1,1 75.40,39.75 Z" />
+        android:pathData="M 75.50,39.64 L 57.00,60.64 A 4,4 0 1,1 51.00,55.36 L 69.50,34.36 A 4,4 0 1,1 75.50,39.64 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M 38.40,34.25 L 56.90,53.75 A 4,4 0 1,1 51.10,59.25 L 32.60,39.75 A 4,4 0 1,1 38.40,34.25 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M 54,67 A 4,4 0 1,1 54,75 A 4,4 0 1,1 54,67 Z" />
+        android:pathData="M 38.50,34.36 L 57.00,55.36 A 4,4 0 1,1 51.00,60.64 L 32.50,39.64 A 4,4 0 1,1 38.50,34.36 Z" />
 </vector>
