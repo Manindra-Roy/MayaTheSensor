@@ -2,18 +2,22 @@ package com.maya.sentinel.ui
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.maya.sentinel.BuildConfig
 import com.maya.sentinel.ai.MayaAutomationEngine
 import com.maya.sentinel.ai.MayaBrainEngine
 import com.maya.sentinel.ai.MayaGeminiClient
 import com.maya.sentinel.ai.MayaLocalPredictor
 import com.maya.sentinel.ai.MayaTtsSpeaker
 import com.maya.sentinel.data.AppThemeMode
+import com.maya.sentinel.data.AppUpdateStatus
+import com.maya.sentinel.data.AppUpdateUiState
 import com.maya.sentinel.data.AutomationRule
 import com.maya.sentinel.data.BrainMessage
 import com.maya.sentinel.data.BrainToolCall
@@ -22,6 +26,7 @@ import com.maya.sentinel.data.DiscoveredDevice
 import com.maya.sentinel.data.EventSeverity
 import com.maya.sentinel.data.GainMode
 import com.maya.sentinel.data.IntelligenceEvent
+import com.maya.sentinel.data.MayaAppUpdater
 import com.maya.sentinel.data.MayaDiscovery
 import com.maya.sentinel.data.MayaHistoryPoint
 import com.maya.sentinel.data.MayaMode
@@ -34,6 +39,8 @@ import com.maya.sentinel.data.MayaTelemetry
 import com.maya.sentinel.data.MayaWifiNet
 import com.maya.sentinel.data.RuleMetric
 import com.maya.sentinel.data.RuleOperator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.io.File
 import java.util.Calendar
 import java.util.concurrent.atomic.AtomicLong
 
@@ -86,12 +94,14 @@ data class MayaUiState(
     val ttsEnabled: Boolean = false,
     val automationRules: List<AutomationRule> = MayaAutomationEngine.defaultRules(),
     val intelligenceEvents: List<IntelligenceEvent> = emptyList(),
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val appUpdate: AppUpdateUiState = AppUpdateUiState()
 )
 
 class MayaViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs = MayaPreferences(application)
     private val repo = MayaRepository()
+    private val appUpdater = MayaAppUpdater()
     private val discovery = MayaDiscovery(application)
     private val gemini = MayaGeminiClient()
     private val ttsSpeaker = MayaTtsSpeaker(application)
@@ -107,18 +117,24 @@ class MayaViewModel(application: Application) : AndroidViewModel(application) {
             geminiModel = prefs.geminiModel,
             ttsEnabled = prefs.ttsEnabled,
             automationRules = MayaAutomationEngine.deserializeRules(prefs.automationRulesJson),
-            themeMode = prefs.themeMode
+            themeMode = prefs.themeMode,
+            appUpdate = AppUpdateUiState(
+                autoCheckEnabled = prefs.autoCheckUpdates,
+                lastCheckedMs = prefs.lastUpdateCheckMs
+            )
         )
     )
     val uiState: StateFlow<MayaUiState> = _uiState.asStateFlow()
 
     private var pollingJob: Job? = null
+    private var updateDownloadJob: Job? = null
     private var isForeground = true
     private var lastLocalOkMs = 0L
 
     @Volatile
     private var lastCommandEpochMs = 0L
     private val maxHistoryPts = 90
+    private val autoCheckIntervalMs = 6L * 60L * 60L * 1000L
 
     private val mqttClient = MayaMqttClient(
         scope = viewModelScope,
@@ -158,6 +174,13 @@ class MayaViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             connectivityManager?.registerDefaultNetworkCallback(networkCallback)
             networkCallbackRegistered = true
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            appUpdater.cleanupStaleApks(getApplication())
+            val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckMs
+            if (prefs.autoCheckUpdates && elapsed >= autoCheckIntervalMs) {
+                checkForAppUpdates(manual = false)
+            }
         }
     }
 
@@ -871,8 +894,360 @@ class MayaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun checkForAppUpdates(manual: Boolean = true) {
+        val currentStatus = _uiState.value.appUpdate.status
+        if (currentStatus == AppUpdateStatus.DOWNLOADING ||
+            currentStatus == AppUpdateStatus.VERIFYING ||
+            currentStatus == AppUpdateStatus.CHECKING
+        ) {
+            return
+        }
+
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    status = AppUpdateStatus.CHECKING,
+                    errorMessage = null,
+                    statusMessage = "Checking GitHub Releases..."
+                )
+            )
+        }
+
+        viewModelScope.launch {
+            val res = appUpdater.checkForUpdate(BuildConfig.VERSION_NAME)
+            res.fold(
+                onSuccess = { release ->
+                    val now = System.currentTimeMillis()
+                    prefs.lastUpdateCheckMs = now
+                    if (release == null) {
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = AppUpdateStatus.UP_TO_DATE,
+                                    availableRelease = null,
+                                    downloadedApkPath = null,
+                                    sha256Verified = false,
+                                    downloadProgress = 0,
+                                    lastCheckedMs = now,
+                                    showPromptDialog = false,
+                                    errorMessage = null,
+                                    statusMessage = "You're on the latest version (v${BuildConfig.VERSION_NAME})"
+                                )
+                            )
+                        }
+                        if (manual) showToast("M.A.Y.A. is up to date (v${BuildConfig.VERSION_NAME})")
+                    } else {
+                        val isSkipped = !manual && release.tagName == prefs.skippedUpdateTag
+                        if (manual && release.tagName == prefs.skippedUpdateTag) {
+                            prefs.skippedUpdateTag = ""
+                        }
+                        val cachedApk = appUpdater.getCachedApkFile(getApplication(), release)
+                        val isReady = cachedApk != null
+                        val sameApkCached = isReady &&
+                            _uiState.value.appUpdate.downloadedApkPath == cachedApk?.absolutePath
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = if (isReady) AppUpdateStatus.READY_TO_INSTALL else AppUpdateStatus.AVAILABLE,
+                                    availableRelease = release,
+                                    downloadedApkPath = cachedApk?.absolutePath,
+                                    sha256Verified = if (sameApkCached) state.appUpdate.sha256Verified else false,
+                                    downloadProgress = if (isReady) 100 else 0,
+                                    lastCheckedMs = now,
+                                    showPromptDialog = !isSkipped,
+                                    errorMessage = null,
+                                    statusMessage = when {
+                                        isReady -> "Update ${release.tagName} ready to install"
+                                        isSkipped -> "Update ${release.tagName} available (skipped)"
+                                        else -> "Update ${release.tagName} available"
+                                    }
+                                )
+                            )
+                        }
+                        if (manual) showToast("Update ${release.tagName} available!")
+                    }
+                },
+                onFailure = { err ->
+                    val msg = err.message ?: "Unable to check for updates"
+                    if (manual) {
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = AppUpdateStatus.ERROR,
+                                    errorMessage = msg,
+                                    statusMessage = "Update check failed"
+                                )
+                            )
+                        }
+                        showToast(msg)
+                    } else {
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = if (state.appUpdate.availableRelease != null) {
+                                        AppUpdateStatus.AVAILABLE
+                                    } else {
+                                        AppUpdateStatus.IDLE
+                                    },
+                                    statusMessage = ""
+                                )
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    fun downloadAppUpdate() {
+        val release = _uiState.value.appUpdate.availableRelease ?: return
+        if (updateDownloadJob?.isActive == true) return
+
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    status = AppUpdateStatus.DOWNLOADING,
+                    downloadProgress = 0,
+                    downloadedBytes = 0L,
+                    totalBytes = release.apkSizeBytes,
+                    errorMessage = null,
+                    statusMessage = "Starting download..."
+                )
+            )
+        }
+
+        updateDownloadJob = viewModelScope.launch {
+            val res = appUpdater.downloadApk(
+                context = getApplication(),
+                release = release,
+                onProgress = { pct, dl, total ->
+                    _uiState.update { state ->
+                        state.copy(
+                            appUpdate = state.appUpdate.copy(
+                                status = AppUpdateStatus.DOWNLOADING,
+                                downloadProgress = pct,
+                                downloadedBytes = dl,
+                                totalBytes = total,
+                                statusMessage = "Downloading $pct%..."
+                            )
+                        )
+                    }
+                },
+                onVerifying = {
+                    _uiState.update { state ->
+                        state.copy(
+                            appUpdate = state.appUpdate.copy(
+                                status = AppUpdateStatus.VERIFYING,
+                                statusMessage = "Verifying SHA-256 checksum..."
+                            )
+                        )
+                    }
+                }
+            )
+
+            res.fold(
+                onSuccess = { (file, verified) ->
+                    val nextReqId = idCounter.incrementAndGet()
+                    _uiState.update { state ->
+                        state.copy(
+                            appUpdate = state.appUpdate.copy(
+                                status = AppUpdateStatus.READY_TO_INSTALL,
+                                downloadProgress = 100,
+                                downloadedApkPath = file.absolutePath,
+                                sha256Verified = verified,
+                                errorMessage = null,
+                                statusMessage = if (verified) {
+                                    "Verified & ready to install"
+                                } else {
+                                    "Ready to install"
+                                },
+                                pendingInstallRequestId = nextReqId
+                            )
+                        )
+                    }
+                    showToast(if (verified) "Update verified! Launching installer..." else "Update ready! Launching installer...")
+                },
+                onFailure = { err ->
+                    if (err is CancellationException) {
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = AppUpdateStatus.AVAILABLE,
+                                    downloadProgress = 0,
+                                    downloadedBytes = 0L,
+                                    statusMessage = "Download cancelled"
+                                )
+                            )
+                        }
+                    } else {
+                        val msg = err.message ?: "Download failed"
+                        _uiState.update { state ->
+                            state.copy(
+                                appUpdate = state.appUpdate.copy(
+                                    status = AppUpdateStatus.ERROR,
+                                    errorMessage = msg,
+                                    statusMessage = "Update download failed"
+                                )
+                            )
+                        }
+                        showToast(msg)
+                    }
+                }
+            )
+            updateDownloadJob = null
+        }
+    }
+
+    fun cancelAppUpdateDownload() {
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    status = if (state.appUpdate.availableRelease != null) {
+                        AppUpdateStatus.AVAILABLE
+                    } else {
+                        AppUpdateStatus.IDLE
+                    },
+                    downloadProgress = 0,
+                    downloadedBytes = 0L,
+                    errorMessage = null,
+                    statusMessage = "Download cancelled"
+                )
+            )
+        }
+        showToast("Update download cancelled")
+    }
+
+    fun requestInstallUpdate() {
+        val path = _uiState.value.appUpdate.downloadedApkPath ?: return
+        if (!File(path).exists()) {
+            _uiState.update { state ->
+                state.copy(
+                    appUpdate = state.appUpdate.copy(
+                        status = AppUpdateStatus.AVAILABLE,
+                        downloadedApkPath = null,
+                        downloadProgress = 0,
+                        statusMessage = "APK missing — please download again"
+                    )
+                )
+            }
+            showToast("Downloaded APK missing; please re-download")
+            return
+        }
+        val reqId = idCounter.incrementAndGet()
+        _uiState.update { state ->
+            state.copy(appUpdate = state.appUpdate.copy(pendingInstallRequestId = reqId))
+        }
+    }
+
+    fun consumeInstallRequest() {
+        _uiState.update { state ->
+            state.copy(appUpdate = state.appUpdate.copy(pendingInstallRequestId = 0L))
+        }
+    }
+
+    fun markAwaitingInstallPermission() {
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    status = AppUpdateStatus.AWAITING_PERMISSION,
+                    statusMessage = "Enable \"Install unknown apps\" to continue"
+                )
+            )
+        }
+    }
+
+    fun onInstallPermissionResult(granted: Boolean) {
+        if (granted) {
+            _uiState.update { state ->
+                state.copy(
+                    appUpdate = state.appUpdate.copy(
+                        status = AppUpdateStatus.READY_TO_INSTALL,
+                        statusMessage = "Permission granted — launching installer"
+                    )
+                )
+            }
+            requestInstallUpdate()
+        } else {
+            _uiState.update { state ->
+                state.copy(
+                    appUpdate = state.appUpdate.copy(
+                        status = AppUpdateStatus.AWAITING_PERMISSION,
+                        statusMessage = "Install permission required"
+                    )
+                )
+            }
+            showToast("Allow install permission to update M.A.Y.A.")
+        }
+    }
+
+    fun onInstallLaunchFailed(reason: String?) {
+        val msg = reason ?: "Could not open Android package installer"
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    status = AppUpdateStatus.ERROR,
+                    errorMessage = msg,
+                    statusMessage = "Installer launch failed"
+                )
+            )
+        }
+        showToast(msg)
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { state ->
+            state.copy(appUpdate = state.appUpdate.copy(showPromptDialog = false))
+        }
+    }
+
+    fun openUpdateDialog() {
+        if (_uiState.value.appUpdate.availableRelease != null) {
+            _uiState.update { state ->
+                state.copy(appUpdate = state.appUpdate.copy(showPromptDialog = true))
+            }
+        }
+    }
+
+    fun skipAvailableUpdate() {
+        val tag = _uiState.value.appUpdate.availableRelease?.tagName ?: return
+        prefs.skippedUpdateTag = tag
+        _uiState.update { state ->
+            state.copy(
+                appUpdate = state.appUpdate.copy(
+                    showPromptDialog = false,
+                    statusMessage = "Skipped $tag (check manually anytime)"
+                )
+            )
+        }
+        showToast("Skipped $tag")
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        prefs.autoCheckUpdates = enabled
+        _uiState.update { state ->
+            state.copy(appUpdate = state.appUpdate.copy(autoCheckEnabled = enabled))
+        }
+        showToast(if (enabled) "Auto update checks ON" else "Auto update checks OFF")
+    }
+
+    fun canInstallPackages(): Boolean = appUpdater.canInstallPackages(getApplication())
+
+    fun getUnknownSourcesIntent(): Intent = appUpdater.buildUnknownSourcesSettingsIntent(getApplication())
+
+    fun getInstallIntentForDownloadedApk(): Intent? {
+        val path = _uiState.value.appUpdate.downloadedApkPath ?: return null
+        val file = File(path)
+        if (!file.exists()) return null
+        return appUpdater.buildInstallIntent(getApplication(), file)
+    }
+
+    fun releasesPageUrl(): String = appUpdater.releasesPageUrl()
+
     override fun onCleared() {
         super.onCleared()
+        updateDownloadJob?.cancel()
         if (networkCallbackRegistered) {
             runCatching { connectivityManager?.unregisterNetworkCallback(networkCallback) }
         }

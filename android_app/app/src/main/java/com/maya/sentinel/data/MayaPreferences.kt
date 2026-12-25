@@ -52,6 +52,18 @@ class MayaPreferences(context: Context) {
         get() = AppThemeMode.fromId(prefs.getString(KEY_THEME_MODE, AppThemeMode.SYSTEM.id))
         set(value) = prefs.edit().putString(KEY_THEME_MODE, value.id).apply()
 
+    var autoCheckUpdates: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_CHECK_UPDATES, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_CHECK_UPDATES, value).apply()
+
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, value).apply()
+
+    var skippedUpdateTag: String
+        get() = prefs.getString(KEY_SKIPPED_UPDATE_TAG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SKIPPED_UPDATE_TAG, value.trim()).apply()
+
     companion object {
         const val DEFAULT_DEVICE_URL = "http://maya.local"
         const val DEFAULT_CLOUD_ID = "maya-sentinel-7788"
@@ -64,6 +76,9 @@ class MayaPreferences(context: Context) {
         private const val KEY_TTS_ENABLED = "tts_enabled"
         private const val KEY_AUTO_RULES = "automation_rules_json"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_AUTO_CHECK_UPDATES = "auto_check_updates"
+        private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+        private const val KEY_SKIPPED_UPDATE_TAG = "skipped_update_tag"
 
         fun normalizeUrl(raw: String): String {
             var u = raw.trim().trimEnd('/')

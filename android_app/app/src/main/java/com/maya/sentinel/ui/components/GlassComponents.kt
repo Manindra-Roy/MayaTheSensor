@@ -476,7 +476,8 @@ private data class DockItem(
 fun FloatingBottomDock(
     selectedTab: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hasAppUpdate: Boolean = false
 ) {
     val haptics = LocalHapticFeedback.current
     val items = remember {
@@ -588,12 +589,24 @@ fun FloatingBottomDock(
                             .clip(RoundedCornerShape(1.dp))
                             .background(if (active) ledColor else MayaColors.SubtleTrack)
                     )
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.title,
-                        tint = if (active) ledColor else fg,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.title,
+                            tint = if (active) ledColor else fg,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        if (idx == 4 && hasAppUpdate) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .align(Alignment.TopEnd)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(MayaColors.AccentEmerald)
+                                    .border(1.dp, MayaColors.DockSurface, RoundedCornerShape(4.dp))
+                            )
+                        }
+                    }
                     Text(
                         text = "${item.indexCode} ${item.title}",
                         color = fg,

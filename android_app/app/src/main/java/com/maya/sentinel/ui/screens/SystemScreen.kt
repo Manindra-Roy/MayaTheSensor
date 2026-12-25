@@ -25,12 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
@@ -72,8 +74,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maya.sentinel.data.AppThemeMode
+import com.maya.sentinel.data.AppUpdateStatus
+import com.maya.sentinel.data.MayaAppUpdater
 import com.maya.sentinel.data.MayaPinDiag
 import com.maya.sentinel.data.MayaSettings
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.maya.sentinel.ui.MayaUiState
 import com.maya.sentinel.ui.components.AnimatedMetricBar
 import com.maya.sentinel.ui.components.LuminousCtaButton
@@ -100,7 +107,15 @@ fun SystemScreen(
     onUploadOtaUri: (Uri) -> Unit,
     onSaveGeminiConfig: (String, String) -> Unit = { _, _ -> },
     onSelectThemeMode: (AppThemeMode) -> Unit = {},
-    onClearSettingsError: () -> Unit = {}
+    onClearSettingsError: () -> Unit = {},
+    canInstallPackages: Boolean = true,
+    onCheckForUpdates: () -> Unit = {},
+    onDownloadUpdate: () -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
+    onOpenUpdateNotes: () -> Unit = {},
+    onToggleAutoCheckUpdates: (Boolean) -> Unit = {},
+    onOpenReleasesPage: () -> Unit = {}
 ) {
     val t = state.telemetry
     val hasData = state.hasReceivedTelemetry
@@ -700,6 +715,204 @@ fun SystemScreen(
                     icon = Icons.Rounded.Psychology
                 ) {
                     onSaveGeminiConfig(geminiKeyIn, geminiModelIn)
+                }
+            }
+        }
+
+        // SYS//08 In-App Updates (GitHub Releases + SHA-256 Verification)
+        item {
+            val u = state.appUpdate
+            val chipInfo = when (u.status) {
+                AppUpdateStatus.CHECKING -> "CHECKING" to MayaColors.AccentCyanBright
+                AppUpdateStatus.UP_TO_DATE -> "UP TO DATE" to MayaColors.AccentEmerald
+                AppUpdateStatus.AVAILABLE -> "UPDATE ${u.availableRelease?.tagName.orEmpty()}" to MayaColors.AccentEmerald
+                AppUpdateStatus.DOWNLOADING -> "DL ${u.downloadProgress}%" to MayaColors.AccentCyanBright
+                AppUpdateStatus.VERIFYING -> "VERIFYING" to MayaColors.AccentCyanBright
+                AppUpdateStatus.READY_TO_INSTALL -> "READY" to MayaColors.AccentEmerald
+                AppUpdateStatus.AWAITING_PERMISSION -> "PERMISSION" to MayaColors.AccentYellow
+                AppUpdateStatus.ERROR -> "ERROR" to MayaColors.AccentRose
+                AppUpdateStatus.IDLE -> "v${u.currentVersion}" to MayaColors.TextMuted
+            }
+            val lastCheckedLabel = if (u.lastCheckedMs > 0L) {
+                remember(u.lastCheckedMs) {
+                    SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(u.lastCheckedMs))
+                }
+            } else {
+                "Never"
+            }
+
+            ObsidianGlassCard(
+                accentGlow = if (u.availableRelease != null) MayaColors.AccentEmerald else null
+            ) {
+                SectionHeader(
+                    title = "APP UPDATES",
+                    codeTag = "SYS//08",
+                    icon = Icons.Rounded.SystemUpdate,
+                    accent = MayaColors.AccentEmerald,
+                    trailing = {
+                        StatusChip(
+                            text = chipInfo.first,
+                            color = chipInfo.second,
+                            showDot = u.availableRelease != null || u.status == AppUpdateStatus.UP_TO_DATE
+                        )
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                SysRow(
+                    "Installed Version",
+                    "v${u.currentVersion} • BUILD ${u.currentVersionCode}",
+                    MayaColors.TextPrimary
+                )
+                SysRow(
+                    "Latest Release",
+                    u.availableRelease?.let { "v${it.versionName} (${MayaAppUpdater.formatBytes(it.apkSizeBytes)})" }
+                        ?: if (u.status == AppUpdateStatus.UP_TO_DATE) "v${u.currentVersion} (Latest)" else "Not checked",
+                    if (u.availableRelease != null) MayaColors.AccentEmerald else MayaColors.TextSecondary
+                )
+                SysRow(
+                    "Last Checked",
+                    lastCheckedLabel,
+                    MayaColors.TextMuted,
+                    divider = false
+                )
+
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Auto-check on launch", color = MayaColors.TextSecondary, fontSize = 12.5.sp)
+                    Switch(
+                        checked = u.autoCheckEnabled,
+                        onCheckedChange = onToggleAutoCheckUpdates,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = MayaColors.AccentEmerald
+                        )
+                    )
+                }
+
+                if (u.status == AppUpdateStatus.DOWNLOADING || u.status == AppUpdateStatus.VERIFYING) {
+                    Spacer(Modifier.height(8.dp))
+                    AnimatedMetricBar(
+                        progress = if (u.status == AppUpdateStatus.VERIFYING) 1f else u.downloadProgress / 100f,
+                        colors = listOf(MayaColors.AccentCyanBright, MayaColors.AccentEmerald)
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    val dlText = if (u.status == AppUpdateStatus.VERIFYING) {
+                        "Verifying SHA-256 signature..."
+                    } else {
+                        val dl = MayaAppUpdater.formatBytes(u.downloadedBytes)
+                        val tot = if (u.totalBytes > 0L) " / ${MayaAppUpdater.formatBytes(u.totalBytes)}" else ""
+                        "Downloading ${u.downloadProgress}% ($dl$tot)"
+                    }
+                    Text(
+                        text = dlText,
+                        style = TabularNumStyle.copy(
+                            color = MayaColors.AccentCyanBright,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                } else if (u.status == AppUpdateStatus.READY_TO_INSTALL || u.status == AppUpdateStatus.AWAITING_PERMISSION) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            tint = if (canInstallPackages) MayaColors.AccentEmerald else MayaColors.AccentYellow,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = when {
+                                !canInstallPackages -> "Allow \"Install unknown apps\" permission to install."
+                                u.sha256Verified -> "SHA-256 verified against SHA256SUMS.txt."
+                                else -> "APK downloaded and ready to install."
+                            },
+                            color = if (canInstallPackages) MayaColors.AccentEmerald else MayaColors.AccentYellow,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else if (u.errorMessage != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = u.errorMessage,
+                        color = MayaColors.AccentRose,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.5.sp
+                    )
+                } else if (u.statusMessage.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = u.statusMessage,
+                        color = MayaColors.TextMuted,
+                        fontSize = 11.5.sp
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                when (u.status) {
+                    AppUpdateStatus.DOWNLOADING, AppUpdateStatus.VERIFYING -> {
+                        LuminousCtaButton(
+                            text = "Cancel Download",
+                            enabled = u.status == AppUpdateStatus.DOWNLOADING,
+                            onClick = onCancelUpdateDownload
+                        )
+                    }
+                    AppUpdateStatus.READY_TO_INSTALL, AppUpdateStatus.AWAITING_PERMISSION -> {
+                        LuminousCtaButton(
+                            text = if (canInstallPackages) "Install Update" else "Grant Install Permission",
+                            icon = if (canInstallPackages) Icons.Rounded.SystemUpdate else Icons.Rounded.Security,
+                            onClick = onInstallUpdate
+                        )
+                    }
+                    AppUpdateStatus.AVAILABLE -> {
+                        LuminousCtaButton(
+                            text = "Download & Install",
+                            icon = Icons.Rounded.SystemUpdate,
+                            onClick = onDownloadUpdate
+                        )
+                    }
+                    else -> {
+                        LuminousCtaButton(
+                            text = if (u.status == AppUpdateStatus.CHECKING) "Checking..." else "Check for Updates",
+                            icon = Icons.Rounded.Refresh,
+                            enabled = u.status != AppUpdateStatus.CHECKING,
+                            onClick = onCheckForUpdates
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (u.availableRelease != null) {
+                        ActionTile(
+                            title = "VIEW NOTES",
+                            sub = u.availableRelease.tagName,
+                            icon = Icons.Rounded.SystemUpdate,
+                            danger = false,
+                            modifier = Modifier.weight(1f),
+                            onClick = onOpenUpdateNotes
+                        )
+                    }
+                    ActionTile(
+                        title = "GITHUB RELEASES",
+                        sub = "Open in browser",
+                        icon = Icons.Rounded.OpenInBrowser,
+                        danger = false,
+                        modifier = Modifier.weight(1f),
+                        onClick = onOpenReleasesPage
+                    )
                 }
             }
         }

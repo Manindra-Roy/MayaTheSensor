@@ -1,12 +1,16 @@
 package com.maya.sentinel
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
@@ -20,6 +24,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,8 +62,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +78,7 @@ import com.maya.sentinel.data.AppThemeMode
 import com.maya.sentinel.data.ConnectionSource
 import com.maya.sentinel.ui.MayaUiState
 import com.maya.sentinel.ui.MayaViewModel
+import com.maya.sentinel.ui.components.AppUpdateDialog
 import com.maya.sentinel.ui.components.ComfortRingGauge
 import com.maya.sentinel.ui.components.FloatingBottomDock
 import com.maya.sentinel.ui.components.MayaTileChamferShape
@@ -126,6 +134,47 @@ private fun MayaSentinelApp(
 ) {
     val state by vm.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+
+    val installPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        vm.onInstallPermissionResult(vm.canInstallPackages())
+    }
+
+    val openBrowserUrl: (String) -> Unit = { url ->
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        }.onFailure {
+            vm.notifyInfo("Could not open browser")
+        }
+    }
+
+    LaunchedEffect(state.appUpdate.pendingInstallRequestId) {
+        if (state.appUpdate.pendingInstallRequestId > 0L) {
+            vm.consumeInstallRequest()
+            if (!vm.canInstallPackages()) {
+                vm.markAwaitingInstallPermission()
+                runCatching {
+                    installPermLauncher.launch(vm.getUnknownSourcesIntent())
+                }.onFailure { err ->
+                    vm.onInstallLaunchFailed(err.message ?: "Unable to open install permission settings")
+                }
+            } else {
+                val installIntent = vm.getInstallIntentForDownloadedApk()
+                if (installIntent == null) {
+                    vm.onInstallLaunchFailed("Downloaded APK not found. Please retry.")
+                } else {
+                    runCatching {
+                        context.startActivity(installIntent)
+                    }.onFailure { err ->
+                        vm.onInstallLaunchFailed(err.message ?: "Unable to launch package installer")
+                    }
+                }
+            }
+        }
+    }
 
     BackHandler(enabled = state.selectedTab != 0) {
         vm.selectTab(0)
@@ -219,7 +268,15 @@ private fun MayaSentinelApp(
                             onUploadOtaUri = { uri -> vm.uploadOtaUri(uri) },
                             onSaveGeminiConfig = { k, m -> vm.updateGeminiConfig(k, m) },
                             onSelectThemeMode = { mode -> vm.setThemeMode(mode) },
-                            onClearSettingsError = { vm.clearSettingsError() }
+                            onClearSettingsError = { vm.clearSettingsError() },
+                            canInstallPackages = vm.canInstallPackages(),
+                            onCheckForUpdates = { vm.checkForAppUpdates(manual = true) },
+                            onDownloadUpdate = { vm.downloadAppUpdate() },
+                            onCancelUpdateDownload = { vm.cancelAppUpdateDownload() },
+                            onInstallUpdate = { vm.requestInstallUpdate() },
+                            onOpenUpdateNotes = { vm.openUpdateDialog() },
+                            onToggleAutoCheckUpdates = { vm.setAutoCheckUpdates(it) },
+                            onOpenReleasesPage = { openBrowserUrl(vm.releasesPageUrl()) }
                         )
                     }
                 }
@@ -230,8 +287,22 @@ private fun MayaSentinelApp(
         FloatingBottomDock(
             selectedTab = state.selectedTab,
             onSelect = { vm.selectTab(it) },
+            hasAppUpdate = state.appUpdate.availableRelease != null,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+
+        if (state.appUpdate.showPromptDialog && state.appUpdate.availableRelease != null) {
+            AppUpdateDialog(
+                state = state.appUpdate,
+                canInstallPackages = vm.canInstallPackages(),
+                onDownload = { vm.downloadAppUpdate() },
+                onCancelDownload = { vm.cancelAppUpdateDownload() },
+                onInstall = { vm.requestInstallUpdate() },
+                onLater = { vm.dismissUpdateDialog() },
+                onSkip = { vm.skipAvailableUpdate() },
+                onOpenGitHub = openBrowserUrl
+            )
+        }
 
         // Floating Toast Pill anchored cleanly above the bottom deck (never overlaps headers)
         AnimatedVisibility(
@@ -319,91 +390,112 @@ private fun TopCommandBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(MayaTileChamferShape)
+                    .background(Color(0xFF090D16))
+                    .border(0.9.dp, MayaColors.CyanBorder, MayaTileChamferShape),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "[ M.A.Y.A. ]",
-                    color = MayaColors.TextPrimary,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 16.5.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp,
-                    maxLines = 1
-                )
-                Text(
-                    text = "SENTINEL // v4",
-                    color = MayaColors.SignalOrange,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp,
-                    maxLines = 1
+                Image(
+                    painter = painterResource(id = R.drawable.ic_maya_brand),
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
-            Spacer(Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(onClick = onRefreshClick)
-                    .padding(vertical = 2.dp, horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Live Animated Mini Carrier / ECG Waveform
-                Canvas(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .height(12.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val midY = size.height / 2f
-                    val pts = 24
-                    val path = Path()
-                    val isOnline = state.connectionSource != ConnectionSource.OFFLINE || state.isRefreshing
-                    for (i in 0..pts) {
-                        val frac = i.toFloat() / pts
-                        val x = frac * size.width
-                        val y = when {
-                            t.alarm -> {
-                                val saw = sin(frac * 6f * PI.toFloat() + phase)
-                                midY - saw * (size.height * 0.44f)
-                            }
-                            isOnline -> {
-                                val env = exp(-((frac - 0.5f) * 3.2f) * ((frac - 0.5f) * 3.2f))
-                                val pulse = sin(frac * 4f * PI.toFloat() - phase) * env
-                                midY - pulse * (size.height * 0.42f)
-                            }
-                            else -> midY
-                        }
-                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    drawPath(
-                        path = path,
-                        color = statusColor,
-                        style = Stroke(
-                            width = 1.4.dp.toPx(),
-                            cap = StrokeCap.Round,
-                            pathEffect = if (!isOnline && !t.alarm) PathEffect.dashPathEffect(floatArrayOf(5f, 4f)) else null
-                        )
+                    Text(
+                        text = "[ M.A.Y.A. ]",
+                        color = MayaColors.TextPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.8.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "SENTINEL // v4",
+                        color = MayaColors.SignalOrange,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        maxLines = 1
                     )
                 }
 
-                Text(
-                    text = statusLine,
-                    style = TabularNumStyle.copy(
-                        color = statusColor,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onRefreshClick)
+                        .padding(vertical = 2.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Live Animated Mini Carrier / ECG Waveform
+                    Canvas(
+                        modifier = Modifier
+                            .width(42.dp)
+                            .height(12.dp)
+                    ) {
+                        val midY = size.height / 2f
+                        val pts = 24
+                        val path = Path()
+                        val isOnline = state.connectionSource != ConnectionSource.OFFLINE || state.isRefreshing
+                        for (i in 0..pts) {
+                            val frac = i.toFloat() / pts
+                            val x = frac * size.width
+                            val y = when {
+                                t.alarm -> {
+                                    val saw = sin(frac * 6f * PI.toFloat() + phase)
+                                    midY - saw * (size.height * 0.44f)
+                                }
+                                isOnline -> {
+                                    val env = exp(-((frac - 0.5f) * 3.2f) * ((frac - 0.5f) * 3.2f))
+                                    val pulse = sin(frac * 4f * PI.toFloat() - phase) * env
+                                    midY - pulse * (size.height * 0.42f)
+                                }
+                                else -> midY
+                            }
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        drawPath(
+                            path = path,
+                            color = statusColor,
+                            style = Stroke(
+                                width = 1.4.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                pathEffect = if (!isOnline && !t.alarm) PathEffect.dashPathEffect(floatArrayOf(5f, 4f)) else null
+                            )
+                        )
+                    }
+
+                    Text(
+                        text = statusLine,
+                        style = TabularNumStyle.copy(
+                            color = statusColor,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 

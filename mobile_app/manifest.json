@@ -5,5 +5,13 @@
   "display": "standalone",
   "background_color": "#050810",
   "theme_color": "#050810",
-  "description": "M.A.Y.A. Sentinel AI v3.0.0 — Obsidian Glass Hardware Companion, Telemetry & Room Guardian"
+  "description": "M.A.Y.A. Sentinel AI v4.1.0 — Obsidian Glass Hardware Companion, Telemetry & Room Guardian",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='18 18 72 72'%3E%3Crect x='18' y='18' width='72' height='72' rx='16' fill='%23070A10'/%3E%3Cpolygon points='31.2,37.87 39.6,50.47 39.6,75.2 31.2,69.8' fill='%23F3F2EE'/%3E%3Cpolygon points='76.8,37.87 68.4,50.47 68.4,75.2 76.8,69.8' fill='%23F3F2EE'/%3E%3Cpolygon points='31.2,33 41.3,33 54,52.06 66.7,33 76.8,33 55.6,64.8 52.4,64.8' fill='%2300D8F5'/%3E%3Cpolygon points='54,32.8 59.1,37.9 54,43 48.9,37.9' fill='%23FF5A26'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 ﻿# ============================================================================
-#  M.A.Y.A. Sentinel AI v4.0.0 — PowerShell Build, Sync, Flash & Control
+#  M.A.Y.A. Sentinel AI v4.1.0 — PowerShell Build, Sync, Flash & Control
 #  Usage:
 #    .\maya.ps1 sync-ui          # Gzip mobile_app/index.html -> maya_web_app.h
 #    .\maya.ps1 build            # Sync UI + Compile firmware into .build/
@@ -177,7 +177,7 @@ switch ($Action.ToLower()) {
     }
     default {
         Write-Host "==========================================================" -ForegroundColor Cyan
-        Write-Host "  M.A.Y.A. Sentinel AI v4.0.0 — PowerShell Control Center" -ForegroundColor Yellow
+        Write-Host "  M.A.Y.A. Sentinel AI v4.1.0 — PowerShell Control Center" -ForegroundColor Yellow
         Write-Host "==========================================================" -ForegroundColor Cyan
         Write-Host "  .\maya.ps1 sync-ui                - Gzip UI -> maya_web_app.h"
         Write-Host "  .\maya.ps1 build                  - Sync UI & compile to .build/"

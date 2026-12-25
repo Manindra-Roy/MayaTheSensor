@@ -23,8 +23,9 @@ android {
         applicationId = "com.maya.sentinel"
         minSdk = 26
         targetSdk = 35
-        versionCode = 400
-        versionName = "4.0.0"
+        versionCode = 410
+        versionName = "4.1.0"
+        buildConfigField("String", "GITHUB_REPO", "\"Manindra-Roy/MayaTheSensor\"")
 
         vectorDrawables {
             useSupportLibrary = true

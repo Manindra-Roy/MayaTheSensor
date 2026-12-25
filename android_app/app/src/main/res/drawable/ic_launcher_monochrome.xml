@@ -3,9 +3,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Bold M.A.Y.A. rounded visor silhouette with two upright capsule eyes inside safe zone -->
+    <!-- M.A.Y.A. Split-Blade M monochrome silhouette inside adaptive safe zone -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M34,34 L74,34 A14,14 0 0,1 82,48 L82,60 A14,14 0 0,1 74,74 L34,74 A14,14 0 0,1 26,60 L26,48 A14,14 0 0,1 34,34 Z M40,46 A4.5,4.5 0 0,1 44.5,50.5 L44.5,57.5 A4.5,4.5 0 0,1 35.5,57.5 L35.5,50.5 A4.5,4.5 0 0,1 40,46 Z M68,46 A4.5,4.5 0 0,1 72.5,50.5 L72.5,57.5 A4.5,4.5 0 0,1 63.5,57.5 L63.5,50.5 A4.5,4.5 0 0,1 68,46 Z" />
+        android:pathData="M31.2,37.87 L39.6,50.47 L39.6,75.2 L31.2,69.8 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M76.8,37.87 L68.4,50.47 L68.4,75.2 L76.8,69.8 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M31.2,33 L41.3,33 L54,52.06 L66.7,33 L76.8,33 L55.6,64.8 L52.4,64.8 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,32.8 L59.1,37.9 L54,43 L48.9,37.9 Z" />
 </vector>

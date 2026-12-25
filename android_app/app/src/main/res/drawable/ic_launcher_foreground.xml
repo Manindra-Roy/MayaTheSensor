@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left blade pillar -->
+    <path
+        android:fillColor="#FFF3F2EE"
+        android:pathData="M31.2,37.87 L39.6,50.47 L39.6,75.2 L31.2,69.8 Z" />
+    <!-- Right blade pillar -->
+    <path
+        android:fillColor="#FFF3F2EE"
+        android:pathData="M76.8,37.87 L68.4,50.47 L68.4,75.2 L76.8,69.8 Z" />
+    <!-- Central flat-tipped V-chevron -->
+    <path
+        android:fillColor="#FF00D8F5"
+        android:pathData="M31.2,33 L41.3,33 L54,52.06 L66.7,33 L76.8,33 L55.6,64.8 L52.4,64.8 Z" />
+    <!-- 45-degree diamond sensor core -->
+    <path
+        android:fillColor="#FFFF5A26"
+        android:pathData="M54,32.8 L59.1,37.9 L54,43 L48.9,37.9 Z" />
+</vector>
